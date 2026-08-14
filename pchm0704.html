@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>수업 결과 리포트 | 랑이쌤컴퓨터</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--navy:#D3E4F7;--navy-ink:#51648B;--yellow:#FCEEC5;--yellow-ink:#D9A94A;--pink:#F7DCE5;--pink-ink:#C97D9A;--green:#DAEED4;--paper:#FFFCF6;--paper-2:#FFF6E9;--line:#ECE4D6;--text:#55524A;--muted:#A79F8E;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--paper);color:var(--text);font-family:'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif;line-height:1.6;}
+  .wrap{max-width:760px;margin:0 auto;padding:28px 20px 80px;}
+  .hero{background:var(--navy);color:var(--navy-ink);border-radius:28px;padding:36px 28px 30px;position:relative;overflow:hidden;margin-bottom:22px;}
+  .hero::after{content:"";position:absolute;right:-40px;top:-40px;width:180px;height:180px;background:var(--yellow);border-radius:50%;opacity:.6;}
+  .hero::before{content:"";position:absolute;left:-30px;bottom:-60px;width:150px;height:150px;background:var(--pink);border-radius:50%;opacity:.55;}
+  .eyebrow{font-size:13px;letter-spacing:.06em;color:var(--navy-ink);font-weight:700;margin-bottom:6px;position:relative;z-index:1;}
+  .hero h1{font-weight:800;font-size:30px;margin:0 0 4px;position:relative;z-index:1;}
+  .hero .course{font-size:16px;opacity:.85;margin-bottom:4px;position:relative;z-index:1;}
+  .teacher-note{margin-top:20px;background:rgba(255,255,255,.55);border-left:4px solid var(--yellow-ink);border-radius:10px;padding:14px 16px;font-size:14.5px;position:relative;z-index:1;}
+  .teacher-note b{color:var(--pink-ink);font-weight:700;}
+  section{margin-top:34px;}
+  .sec-head{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+  .sec-badge{font-weight:800;font-size:14px;color:var(--navy-ink);background:var(--navy);border-radius:10px;width:30px;height:30px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .sec-title{font-weight:700;font-size:19px;color:var(--navy-ink);}
+  .curriculum-box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;font-size:14.5px;}
+  .curriculum-box p{margin:0 0 8px;}
+  .curriculum-box p:last-child{margin-bottom:0;}
+  .timeline{position:relative;padding-left:26px;}
+  .timeline::before{content:"";position:absolute;left:9px;top:6px;bottom:6px;width:3px;background:repeating-linear-gradient(to bottom,var(--yellow-ink) 0 8px,transparent 8px 14px);border-radius:2px;opacity:.6;}
+  .t-item{position:relative;padding-bottom:20px;}
+  .t-item:last-child{padding-bottom:0;}
+  .t-item::before{content:attr(data-n);position:absolute;left:-26px;top:0;width:20px;height:20px;background:var(--green);color:var(--navy-ink);font-size:11px;font-weight:800;border-radius:50%;display:flex;align-items:center;justify-content:center;}
+  .t-item .topic{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14.5px;}
+  .t-item .topic b{color:var(--navy-ink);}
+  .artifact{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:16px;}
+  .artifact img, .artifact video{width:100%;display:block;background:var(--paper-2);max-height:360px;object-fit:cover;}
+  .media-frame{width:100%;height:280px;border:none;display:block;background:#000;}
+  .artifact .no-img{width:100%;height:150px;background:var(--paper-2);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px;}
+  .artifact-body{padding:14px 16px;}
+  .artifact-body .title{font-weight:700;font-size:15px;color:var(--navy-ink);margin-bottom:6px;}
+  .artifact-body .comment{font-size:14px;color:var(--text);}
+  .artifact-body .comment::before{content:"💬 ";}
+  .dl-btn{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:8px 14px;border-radius:20px;background:var(--green);color:var(--navy-ink);text-decoration:none;font-size:13px;font-weight:700;}
+  .dl-btn:hover{filter:brightness(0.97);}
+  .dl-all{margin-bottom:14px;}
+  .attitude-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+  .att-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;}
+  .att-card .label{font-size:13px;color:var(--muted);margin-bottom:4px;}
+  .stars{color:var(--yellow-ink);font-size:16px;letter-spacing:1px;}
+  .stars .off{color:var(--line);}
+  .att-comment{background:var(--paper-2);border-radius:12px;padding:14px 16px;font-size:14.5px;}
+  .next-box{background:#fff;border:2px dashed var(--pink-ink);border-radius:16px;padding:16px 18px;margin-bottom:12px;}
+  .next-box .h{font-weight:700;color:var(--pink-ink);font-size:14.5px;margin-bottom:6px;}
+  .next-box p{margin:0;font-size:14.5px;}
+  footer{text-align:center;margin-top:44px;font-size:12.5px;color:var(--muted);}
+  footer .brand-logo{max-height:36px;max-width:180px;margin-bottom:4px;}
+  .empty-note{text-align:center;padding:60px 20px;color:var(--muted);}
+  @media (max-width:420px){.hero h1{font-size:26px;}.attitude-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+const reportData = {
+  "pchm0704": {
+    "name": "박찬민",
+    "course": "엔트리 코딩(초등)",
+    "totalSessions": 6,
+    "teacherSummary": "프로그래밍의 기본 개념을 단순히 따라 하는 것이 아니라 동작 원리를 이해하며 학습하는 모습을 보였습니다. 기능 구현 과정에서도 논리적인 순서를 고려하여 문제를 해결하는 능력이 꾸준히 향상되고 있습니다.",
+    "curriculum": "• 블록코딩 기본 원리와 엔트리 화면 구성 익히기\n• 순차·반복·조건 블록으로 캐릭터 움직이기\n• 이벤트와 신호를 활용한 간단한 게임 만들기\n• 나만의 이야기·게임 작품 완성하기",
+    "allDownloadUrl": "https://drive.google.com/file/d/1L4IBP_Wxyoe4-bc60XRnUZ7zHRrj1NzD/view?usp=sharing",
+    "artifacts": [
+      {
+        "title": "순차·반복·조건 블록으로 캐릭터 움직이기 예제 - 미로게임",
+        "mediaType": "video",
+        "media": "https://drive.google.com/file/d/1HivOWA0XUzvHxEf6C3B0A2mk9Ab8EtWt/view?usp=sharing",
+        "comment": ""
+      },
+      {
+        "title": "장면을 활용하여 만든 학교 소개하기",
+        "mediaType": "video",
+        "media": "https://drive.google.com/file/d/1lTHWmgrRg0kOHOks701SSelPZw-E0ee9/view?usp=sharing",
+        "comment": ""
+      },
+      {
+        "title": "실생활 알고리즘- 쓰레기 분리수거(수행실전)",
+        "mediaType": "video",
+        "media": "https://drive.google.com/file/d/1pMBsaU70IF7cUgOLwY8gX3Py6XK0_dQ4/view?usp=sharing",
+        "comment": ""
+      },
+      {
+        "title": "자기소개 - 순차개념",
+        "mediaType": "video",
+        "media": "https://drive.google.com/file/d/1Ayc53uLfcHg0aT9BPfr28pllbdaA3N74/view?usp=sharing",
+        "comment": ""
+      }
+    ],
+    "attitude": {
+      "focus": 5,
+      "participation": 5,
+      "homework": 5,
+      "teamwork": 5,
+      "comment": "프로그램이 원하는 대로 실행되지 않을 때 오류의 원인을 하나씩 확인하며 수정하는 과정을 경험하였습니다."
+    },
+    "next": {
+      "recommend": "엔트리 활용 문법 - 리스트, 복제, 함수",
+      "home": "엔트리 사이트에서 다른 학생들을 보고 재구성해 보기 - 원본보다 더 업그레이드 시켜보기"
+    }
+  }
+};
+function starRow(score, max=5){let h="";for(let i=1;i<=max;i++){h+=`<span class="${i<=score?'':'off'}">★</span>`;}return `<span class="stars">${h}</span>`;}
+function driveFileId(url){const m = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/); return m ? m[1] : null;}
+function toImageSrc(url){const id = driveFileId(url); return id ? `https://lh3.googleusercontent.com/d/${id}` : url;}
+function toVideoEmbed(url){const id = driveFileId(url); return id ? `https://drive.google.com/file/d/${id}/preview` : url;}
+function render(id){
+  const app = document.getElementById('app');
+  const d = reportData[id];
+  if(!d){app.innerHTML = '<div class="empty-note">해당 학생의 리포트를 찾을 수 없어요.<br>주소의 학생 코드(?id=)를 확인해주세요.</div>';return;}
+  const curriculumHtml = (d.curriculum || '').split('\n').map(l => l.trim()).filter(l => l).map(l => `<p>${l}</p>`).join('') || '<p>내용이 없습니다.</p>';
+  const artifactsHtml = d.artifacts.map(a => `<div class="artifact">${a.mediaType === 'video' ? (a.media ? `<iframe class="media-frame" src="${toVideoEmbed(a.media)}" allow="autoplay" allowfullscreen></iframe>` : '<div class="no-img">결과물 동영상</div>') : (a.media ? `<img src="${toImageSrc(a.media)}" alt="${a.title}">` : '<div class="no-img">결과물 이미지</div>')}<div class="artifact-body"><div class="title">${a.title}</div><div class="comment">${a.comment}</div></div></div>`).join('');
+  app.innerHTML = `
+    <div class="hero">
+      <div class="eyebrow">SUMMER SPECIAL CLASS REPORT</div>
+      <h1>${d.name} 학생 수업 리포트</h1>
+      <div class="course">${d.course}</div>
+      <div class="teacher-note"><b>선생님 한마디</b><br>${d.teacherSummary}</div>
+    </div>
+    <section><div class="sec-head"><div class="sec-badge">1</div><div class="sec-title">무엇을 배웠나요?</div></div><div class="curriculum-box">${curriculumHtml}</div></section>
+    <section><div class="sec-head"><div class="sec-badge">2</div><div class="sec-title">우리 아이의 결과물</div></div>${d.allDownloadUrl ? `<a class="dl-btn dl-all" href="${d.allDownloadUrl}" target="_blank" rel="noopener">⬇ 결과물 전체 다운로드</a>` : ''}${artifactsHtml}</section>
+    <section>
+      <div class="sec-head"><div class="sec-badge">3</div><div class="sec-title">수업참여</div></div>
+      <div class="attitude-grid">
+        <div class="att-card"><div class="label">수업집중도</div>${starRow(d.attitude.focus)}</div>
+        <div class="att-card"><div class="label">적극성</div>${starRow(d.attitude.participation)}</div>
+        <div class="att-card"><div class="label">미션수행</div>${starRow(d.attitude.homework)}</div>
+        <div class="att-card"><div class="label">수업태도</div>${starRow(d.attitude.teamwork)}</div>
+      </div>
+      <div class="att-comment">${d.attitude.comment}</div>
+    </section>
+    <section>
+      <div class="sec-head"><div class="sec-badge">4</div><div class="sec-title">랑이쌤이 추천합니다.</div></div>
+      <div class="next-box"><div class="h">📚 다음 과정 추천</div><p>${d.next.recommend}</p></div>
+      <div class="next-box"><div class="h">🏠 가정에서 해 보면 좋은 것</div><p>${d.next.home}</p></div>
+    </section>
+    <footer><img src="logo.png" alt="랑이쌤컴퓨터" class="brand-logo"></footer>
+  `;
+}
+const params = new URLSearchParams(window.location.search);
+const studentId = params.get('id') || Object.keys(reportData)[0];
+render(studentId);
+</script>
+</body>
+</html>
