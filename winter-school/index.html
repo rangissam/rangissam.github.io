@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>윈터스쿨 과정 길찾기 | 랑이쌤컴퓨터</title>
+<meta name="description" content="랑이쌤컴퓨터 2027 겨울방학 윈터스쿨 — 질문에 답하면 아이에게 맞는 반을 찾아 드려요.">
+<link rel="icon" href="img/logo-mark.png">
+<link rel="stylesheet" href="css/bootstrap-united.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg site-nav">
+  <div class="container">
+    <a class="navbar-brand py-1" href="index.html"><img src="img/logo-wide.png" alt="랑이쌤컴퓨터"></a>
+    <button class="navbar-toggler" type="button" data-nav-toggle aria-controls="mainNav" aria-expanded="false" aria-label="메뉴 열기"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="mainNav">
+      <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
+        <li class="nav-item"><a class="nav-link active" href="#finder">과정 길찾기</a></li>
+        <li class="nav-item"><a class="nav-link" href="#python">왜 파이썬일까요</a></li>
+        <li class="nav-item"><a class="nav-link" href="#timetable">전체 시간표</a></li>
+        <li class="nav-item"><a class="btn btn-outline-secondary btn-sm my-1" data-kakao="1" href="http://qr.kakao.com/talk/VEuvwnoJPfX_KVBYlvZAvJXYroM-" target="_blank" rel="noopener">카카오톡 상담</a></li>
+        <li class="nav-item"><a class="btn btn-primary btn-sm my-1" href="apply.html">접수하기</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="container d-flex gap-3 gap-md-4 align-items-center">
+    <img class="logo-big d-none d-sm-block" src="img/logo.png" alt="">
+    <div>
+      <h1 class="mb-2">2027 겨울방학 윈터스쿨<br>과정 길찾기</h1>
+      <p class="lead mb-3">질문 몇 개에 답하면 아이에게 맞는 반까지 길을 안내해 드려요. 반을 찾으면 그 자리에서 바로 접수할 수 있어요.</p>
+      <div class="chips d-flex flex-wrap gap-2">
+        <span class="badge text-bg-light border">2027년 1월~2월</span>
+        <span class="badge text-bg-light border">초4~고3</span>
+        <span class="badge text-bg-light border" id="mCount">반 12개</span>
+        <span class="badge text-bg-light border">같은 반도 수준별로 다른 수업</span>
+        <span class="badge text-bg-light border">모든 반에 AI 활용 검색</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <div class="main-grid">
+    <section class="panel" id="finder" aria-label="과정 길찾기">
+      <div class="od">
+        <div class="odr"><i class="pin"></i><span>출발</span><b id="odFrom" class="wait">우리 아이</b></div>
+        <div class="odr"><i class="pin e"></i><span>도착</span><b id="odTo" class="wait">질문에 답하면 나와요</b></div>
+      </div>
+      <ol class="trail" id="trail"></ol>
+      <div id="stage" aria-live="polite"><p id="finderLoading" class="text-secondary mt-3">시간표를 불러오는 중이에요…</p></div>
+    </section>
+
+    <section class="panel mapc" aria-label="윈터스쿨 노선도">
+      <div class="mh">
+        <div><h2>윈터스쿨 노선도</h2><p>답할수록 갈 수 있는 역만 남아요. 역을 누르면 요일과 날짜가 보여요.</p></div>
+        <ul class="legend">
+          <li><i style="--c:#7CAF11"></i>문서·발표선</li>
+          <li><i style="--c:#00009D"></i>코딩선</li>
+          <li><i style="--c:#C81653"></i>만들기선</li>
+          <li><i class="x"></i>환승역</li>
+        </ul>
+      </div>
+      <div class="net" id="net"><svg id="svg" aria-hidden="true"></svg></div>
+      <div class="lines" id="lines"></div>
+      <div class="stinfo" id="stinfo"><p class="text-secondary mb-0">역을 누르면 그 반의 요일·시간과 수업 날짜가 여기에 보여요.</p></div>
+    </section>
+  </div>
+
+  <section class="pysec" id="python">
+    <div class="panel">
+      <div class="pyl">
+        <h2>AI 시대, 생각하는 힘은 파이썬 코딩으로</h2>
+        <p class="mt-2 mb-0">AI가 코드를 대신 써 주는 시대에 아이에게 필요한 건 AI의 답을 그대로 옮겨 적는 힘이 아니라, 스스로 생각하고 판단하는 힘이에요. 그 힘을 기르는 코딩이 바로 파이썬이에요.</p>
+      </div>
+      <ul class="pyp">
+        <li><b>문제를 쪼개는 힘</b><span>큰 문제를 작은 단계로 나누고 순서를 세우는 연습을 파이썬 조건문·반복문으로 해요.</span></li>
+        <li><b>결과를 판단하는 힘</b><span>AI가 만든 코드가 맞는지 직접 읽고 실행해 확인하고 고쳐요.</span></li>
+        <li><b>정확히 설명하는 힘</b><span>만들고 싶은 것을 AI에게 단계별로 설명하는 법을 웹앱을 만들며 익혀요.</span></li>
+      </ul>
+      <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+        <span class="small fw-bold text-secondary me-1">이 힘을 기르는 반</span>
+        <button class="pyb" type="button" data-goto="py" style="--c:#00009D"><i></i>파이썬 기초반</button>
+        <button class="pyb" type="button" data-goto="app" style="--c:#C81653"><i></i>학습비서 웹앱반</button>
+        <button class="pyb" type="button" data-goto="vibe" style="--c:#C81653"><i></i>바이브코딩반</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="ttsec" id="timetable">
+    <div class="panel">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+        <div><h2 class="h3 fw-bold mb-1">전체 시간표</h2><p class="text-secondary mb-0" id="termNote"></p></div>
+        <div class="btn-group flex-wrap" id="chips" role="group" aria-label="분류"></div>
+      </div>
+      <div class="nav nav-pills gap-1 mt-3" id="mtabs" role="group" aria-label="달 선택">
+        <button type="button" class="nav-link active" data-m="1">1월 시간표</button>
+        <button type="button" class="nav-link" data-m="2">2월 시간표</button>
+        <button type="button" class="nav-link" data-m="all">1~2월 전체</button>
+      </div>
+      <div class="wk" id="wk"></div>
+      <div class="dl" id="dl"></div>
+      <h3 class="h5 fw-bold mt-4 mb-1">반별 수업 날짜</h3>
+      <p class="small text-secondary" id="holNote"></p>
+      <div class="table-responsive"><table class="table stack align-top" id="tbl"><thead><tr><th>반</th><th>기간</th><th>대상</th><th>요일·시간</th><th>횟수</th><th>수업 날짜</th></tr></thead><tbody></tbody></table></div>
+      <div class="d-flex flex-wrap gap-2 mt-2"><a class="btn btn-primary" href="apply.html">접수하기</a><a class="btn btn-outline-secondary" data-kakao="1" href="http://qr.kakao.com/talk/VEuvwnoJPfX_KVBYlvZAvJXYroM-" target="_blank" rel="noopener">카카오톡으로 문의하기</a></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="container">
+    <img src="img/logo-wide.png" alt="랑이쌤컴퓨터" class="mb-3">
+    <p class="mb-1"><b>수준별 수업</b> 같은 반이어도 첫 수업 전 진단평가(분야별 15문항) 결과에 따라 입문·활용 단계로 나눠, 아이마다 다른 내용과 미션으로 수업해요.</p>
+    <p class="mb-1"><b>수업 방식</b> 차시별 실습은 학원 자율학습 플랫폼으로 진행하고, 결과물은 피드백과 함께 학부모 리포트로 보내 드려요.</p>
+    <p class="mb-1"><b>접수·문의</b> <a href="apply.html">접수 페이지</a>에서 신청하시거나 <a data-kakao="1" href="http://qr.kakao.com/talk/VEuvwnoJPfX_KVBYlvZAvJXYroM-" target="_blank" rel="noopener">카카오톡 채널 1:1 채팅</a>으로 문의해 주세요.</p>
+    <p class="mb-0">랑이쌤컴퓨터 · 서울 강동구</p>
+  </div>
+</footer>
+
+<script src="js/config.js"></script>
+<script src="js/data.js"></script>
+<script src="js/core.js"></script>
+<script src="js/roadmap.js"></script>
+</body>
+</html>

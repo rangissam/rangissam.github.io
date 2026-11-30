@@ -1,0 +1,204 @@
+/* 랑이쌤컴퓨터 윈터스쿨 — 세 페이지가 함께 쓰는 도구 (날짜, 반 계산, 시간표 그리기, 서버 연결) */
+(function () {
+  const CFG = window.APP_CONFIG || {};
+  const DEMO = !CFG.GAS_URL;
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+
+  /* ---------- 날짜 ---------- */
+  const W = '일월화수목금토';
+  const WORDER = [1, 2, 3, 4, 5, 6, 0];
+  const pad = n => String(n).padStart(2, '0');
+  const toD = s => new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
+  const isoOf = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const addDay = s => { const d = toD(s); d.setDate(d.getDate() + 1); return isoOf(d); };
+  const wdOf = s => toD(s).getDay();
+  const md = s => (+s.slice(5, 7)) + '/' + (+s.slice(8, 10));
+  const fmt = s => md(s) + '(' + W[wdOf(s)] + ')';
+  const dayLabel = days => WORDER.filter(d => days.indexOf(d) >= 0).map(d => W[d]).join('·');
+  const okIso = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
+
+  /* ---------- 노선·분류 (로고 색) ---------- */
+  const LOGO = { navy: '#00009D', yellow: '#FEC700', pink: '#C81653', green: '#7CAF11' };
+  const LN = {
+    doc: { n: '문서·발표선', c: LOGO.green, d: '학교 과제 → 문서 자격증' },
+    code: { n: '코딩선', c: LOGO.navy, d: '블록 → 파이썬 → 코딩 자격증' },
+    make: { n: '만들기선', c: LOGO.pink, d: '중고등 · AI와 웹앱 만들기' }
+  };
+  const GC = { use: LOGO.green, code: LOGO.navy, cert: '#333333', make: LOGO.pink };
+  const GN2 = { use: '문서·발표', code: '코딩', cert: '자격증', make: '만들기' };
+  const TL = { jan: '1월반', feb: '2월반', both: '1~2월 연결' };
+  const TM = { jan: [1], feb: [2], both: [1, 2] };
+  const ST = {
+    start: { n: '출발', s: '우리 아이', c: '#333333', col: 1, row: 2, cls: [] },
+    use: { n: '활용반', s: '한글·파워포인트·엑셀', c: LN.doc.c, col: 2, row: 1, cls: [], p: '한 반에서 각자 고른 프로그램을 자기 수준에 맞춰 배우는 반이에요.' },
+    blk: { n: '블록코딩반', s: '엔트리 · 오후반은 정보 수행평가 대비', c: LN.code.c, col: 2, row: 2, cls: [], p: '엔트리로 반복·조건·변수를 익혀요. 오후반은 중학교 정보 교과 수행평가 대비반이에요. 같은 반이어도 수준에 따라 다른 미션으로 수업해요.' },
+    py: { n: '파이썬 기초반', s: '생각하는 힘을 기르는 코딩', c: LN.code.c, col: 3, row: 2, cls: [], p: 'AI 시대에 생각하는 힘을 기르는 코딩, 파이썬의 첫걸음이에요. 토요일반과 일요일반은 같은 과정이고, 수준에 따라 기본 미션과 도전 미션으로 나눠 수업해요.' },
+    cert: { n: '자격증 준비반', s: 'ITQ·COS·COS Pro·컴활 2급', c: '#333333', col: 4, row: 1, cls: [], x: 1, p: '문서·발표선과 코딩선이 만나는 환승역이에요. COS·COS Pro는 우리 원에서 응시해요.' },
+    app: { n: '학습비서 웹앱반', s: 'AI 공부 도우미 만들기', c: LN.make.c, col: 3, row: 3, cls: [], p: '내 공부에 맞는 공부 도우미 웹앱을 AI와 함께 만들어요. AI에게 맡기지 않고, AI가 만든 코드를 읽고 고치며 생각하는 힘을 길러요.' },
+    vibe: { n: '바이브코딩반', s: '내 아이디어로 서비스', c: LN.make.c, col: 4, row: 3, cls: [], p: '생활 속 불편한 점을 골라 기획서부터 웹 서비스 완성까지 해요. 기획을 쪼개 AI에게 정확히 설명하는 생각하는 힘을 길러요.' }
+  };
+  const STATUS = ['접수됨', '상담 완료', '등록 확정', '대기', '취소'];
+
+  /* ---------- 시간표 계산 ---------- */
+  const S = { state: null, CL: {}, HOLS: new Map(), counts: {} };
+  function derive(state) {
+    S.state = state;
+    const H = new Map();
+    state.holidays.forEach(h => { if (!okIso(h.f)) return; const to = okIso(h.t) && h.t >= h.f ? h.t : h.f; for (let s = h.f; s <= to; s = addDay(s)) H.set(s, h.l || '휴강'); });
+    S.HOLS = H;
+    Object.keys(ST).forEach(k => { if (k !== 'start') ST[k].cls = state.classes.filter(c => c.st === k).map(c => c.id); });
+    const CL = {};
+    state.classes.forEach(c => {
+      const iso = c.d.filter(x => !H.has(x)).sort();
+      const term = TM[c.term] ? c.term : 'jan';
+      CL[c.id] = Object.assign({}, c, { term, iso, day: dayLabel(c.days), t: c.s + '~' + c.e, d: iso.map(fmt), nm: c.n + (term === 'both' ? '' : ' (' + TM[term][0] + '월)'), cap: +c.cap || 0, fee: +c.fee || 0 });
+    });
+    S.CL = CL;
+    return CL;
+  }
+  const CLx = id => S.CL[id];
+  const hr = id => (+S.CL[id].s.slice(0, 2)) + '시';
+  const months = id => [...new Set(S.CL[id].iso.map(s => +s.slice(5, 7)))];
+  const per = id => { const m = months(id); return m.length ? (m.length > 1 ? m[0] + '~' + m[m.length - 1] + '월' : m[0] + '월') : '날짜 없음'; };
+  const perTxt = id => { const m = months(id); return m.length > 1 ? m[0] + '월부터 ' + m[m.length - 1] + '월까지' : m.length ? m[0] + '월에만' : '날짜를 정하는 중이에요'; };
+  const clash = (a, b) => { const A = S.CL[a], B = S.CL[b]; return a !== b && A && B && A.days.some(d => B.days.indexOf(d) >= 0) && A.s < B.e && B.s < A.e; };
+  const freeAny = (as, bs) => as.some(a => bs.some(b => !clash(a, b)));
+  const freeTxt = (as, bs) => freeAny(as, bs) ? ' (시간이 겹치지 않아요)' : '';
+  const stDays = k => dayLabel([...new Set(ST[k].cls.flatMap(id => S.CL[id] ? S.CL[id].days : []))]);
+  const stW = k => [...new Set(ST[k].cls.filter(id => S.CL[id]).map(id => [S.CL[id].ab, S.CL[id].day, hr(id)].filter(Boolean).join(' ')))].join(' · ');
+  const inM = (id, m) => S.CL[id].iso.filter(x => +x.slice(5, 7) === m).length;
+  const termCnt = ids => ids.filter(id => S.CL[id]).map(id => TM[S.CL[id].term].map(m => (ids.length > 1 || S.CL[id].term === 'both' ? m + '월 ' : '') + inM(id, m) + '회').join(' · ')).join(' / ');
+  const pairOf = id => [id, id + 'f'].filter(x => S.CL[x]);
+  const won = n => Number(n || 0).toLocaleString('ko-KR') + '원';
+  const showFee = () => !S.state || S.state.showFee !== false;
+  const feeTxt = id => { const c = S.CL[id]; return c && c.fee && showFee() ? '교육비 ' + won(c.fee) : ''; };
+  const left = id => { const c = S.CL[id]; return c && c.cap ? Math.max(0, c.cap - (S.counts[id] || 0)) : null; };
+  const isFull = id => left(id) === 0;
+
+  /* ---------- 작은 표시 ---------- */
+  const tagHTML = t => '<span class="badge tg ' + (t || 'jan') + '">' + (TL[t] || TL.jan) + '</span>';
+  const hlHTML = h => h ? '<span class="badge hlb">' + esc(h) + '</span>' : '';
+  const noteHTML = n => n ? '<p class="cnote">' + esc(n) + '</p>' : '';
+  const seatHTML = id => { const l = left(id); if (l == null) return ''; return l === 0 ? '<span class="badge text-bg-danger">마감</span>' : l <= 3 ? '<span class="badge text-bg-warning">잔여 ' + l + '석</span>' : '<span class="badge text-bg-light">잔여 ' + l + '석</span>'; };
+  function slotHTML(id) {
+    const k = S.CL[id];
+    const ms = [...new Set(k.iso.map(x => +x.slice(5, 7)))];
+    return '<div class="slot">' + tagHTML(k.term) + ' ' + seatHTML(id) + '<div class="slot-t"><b>' + esc(k.day) + ' ' + esc(k.t) + '</b> <span class="text-secondary">· ' + k.d.length + '회</span></div>' + (feeTxt(id) ? '<div class="fee">' + feeTxt(id) + '</div>' : '') +
+      (ms.length ? ms.map(m => '<div class="days"><em>' + m + '월</em>' + k.iso.filter(x => +x.slice(5, 7) === m).map(x => '<span>' + esc(fmt(x)) + '</span>').join('') + '</div>').join('') : '<div class="days"><span>날짜 없음</span></div>') + '</div>';
+  }
+
+  /* ---------- 전체 시간표 (학부모: 보기 / 관리자: 편집) ---------- */
+  function renderTT(opt) {
+    const o = Object.assign({ edit: false, filter: 'all', mon: '1', wk: '#wk', dl: '#dl', tbl: '#tbl', note: '#termNote', hol: '#holNote' }, opt || {});
+    const all = S.state.classes.map(c => S.CL[c.id]);
+    const inMon = c => o.mon === 'all' || TM[c.term].indexOf(+o.mon) >= 0;
+    const shown = c => o.filter === 'all' || c.g === o.filter;
+    const cnt = c => o.mon === 'all' ? TM[c.term].map(m => (c.term === 'both' ? m + '월 ' : '') + inM(c.id, m) + '회').join(' · ') : inM(c.id, +o.mon) + '회';
+    const list = all.filter(inMon);
+    const chip = c => {
+      const tag = o.edit ? 'button' : 'div';
+      return '<' + tag + (o.edit ? ' type="button" data-edit="' + esc(c.id) + '" title="눌러서 수정"' : '') + ' class="tc" style="--c:' + (GC[c.g] || GC.use) + '"' + (shown(c) ? '' : ' hidden') + '><b><i></i>' + esc(c.n) + '</b>' + tagHTML(c.term) + ' ' + hlHTML(c.hl) + ' ' + seatHTML(c.id) + '<span>' + esc(c.t) + ' · ' + cnt(c) + '</span><span class="p">' + esc(c.who || '대상 미정') + '</span></' + tag + '>';
+    };
+    const slots = [...new Set(list.map(c => c.s))].sort();
+    let h = '<div></div>' + WORDER.map(d => '<div class="wh' + (d === 0 || d === 6 ? ' we' : '') + '">' + W[d] + '</div>').join('');
+    slots.forEach(s => {
+      h += '<div class="wt">' + esc(s) + '</div>';
+      WORDER.forEach(d => { h += '<div class="wc">' + list.filter(c => c.s === s && c.days.indexOf(d) >= 0).map(chip).join('') + '</div>'; });
+    });
+    if (!slots.length) h += '<div class="wt"></div><div class="wc" style="grid-column:2/-1"><p class="text-secondary m-0">이 달에는 수업이 없어요.</p></div>';
+    $(o.wk).innerHTML = h;
+    $(o.dl).innerHTML = WORDER.map(d => {
+      const cs = list.filter(c => c.days.indexOf(d) >= 0).sort((a, b) => a.s < b.s ? -1 : 1);
+      if (!cs.length) return '';
+      return '<div class="dlr"' + (cs.some(shown) ? '' : ' hidden') + '><b' + (d === 0 || d === 6 ? ' class="we"' : '') + '>' + W[d] + '</b><div class="cs">' + cs.map(chip).join('') + '</div></div>';
+    }).join('');
+    $(o.tbl + ' tbody').innerHTML = list.map(c => {
+      const nm = '<b class="nmb" style="--c:' + (GC[c.g] || GC.use) + '"><i></i>' + esc(c.n) + '</b>';
+      return '<tr' + (shown(c) ? '' : ' hidden') + '><td class="nm" data-l="반">' + (o.edit ? '<button type="button" class="btn btn-link p-0 text-start" data-edit="' + esc(c.id) + '">' + nm + '</button>' : nm) + (c.hl ? '<br>' + hlHTML(c.hl) : '') + (c.note ? '<span class="tnote">' + esc(c.note) + '</span>' : '') + '</td><td data-l="기간">' + tagHTML(c.term) + '</td><td data-l="대상">' + esc(c.who) + '</td><td class="tm" data-l="요일·시간">' + esc(c.day) + ' ' + esc(c.t) + '</td><td class="cn" data-l="횟수">' + c.d.length + '회' + (c.cap ? '<br><small class="text-secondary">정원 ' + c.cap + '명</small>' : '') + (c.fee && (o.edit || showFee()) ? '<br><small class="fee">교육비 ' + won(c.fee) + (o.edit && !showFee() ? ' (학부모 화면 비공개)' : '') + '</small>' : (o.edit ? '<br><small class="text-secondary">교육비 미입력</small>' : '')) + '</td><td class="dt" data-l="수업 날짜">' + (c.d.length ? c.d.map(esc).join(', ') : '날짜 없음') + '</td></tr>';
+    }).join('') || '<tr><td colspan="6" class="text-secondary">이 조건에 맞는 반이 없어요.</td></tr>';
+    const sp = [...new Set(all.filter(c => c.term !== 'both').map(c => (ST[c.st] && c.st !== 'start') ? ST[c.st].n : c.n))].join('·');
+    const bd = dayLabel([...new Set(all.filter(c => c.term === 'both').flatMap(c => c.days))]);
+    if (o.note && $(o.note)) $(o.note).textContent = [bd ? bd + ' 반은 1월부터 2월까지 이어져요.' : '', sp ? sp + '은 1월반과 2월반을 따로 운영해요.' : ''].filter(Boolean).join(' ');
+    if (o.hol && $(o.hol)) $(o.hol).textContent = '수업 날짜는 휴강일(' + S.state.holidays.map(x => (x.t && x.t !== x.f ? md(x.f) + '~' + md(x.t) : md(x.f)) + ' ' + (x.l || '휴강')).join(', ') + ')을 뺀 실제 수업일이에요.';
+  }
+
+  /* ---------- 서버 연결 (구글 앱스 스크립트) / 데모 ---------- */
+  const DK = { regs: 'ws27demo-regs', state: 'ws27demo-state-v2' };
+  const ls = {
+    get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  };
+  function withTimeout(p, ms) { return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]); }
+  async function gas(body) {
+    if (!body) { const r = await withTimeout(fetch(CFG.GAS_URL + '?action=public', { cache: 'no-store' }), 12000); return r.json(); }
+    const r = await withTimeout(fetch(CFG.GAS_URL, { method: 'POST', body: JSON.stringify(body) }), 20000);
+    return r.json();
+  }
+  function demoCounts() {
+    const c = {};
+    ls.get(DK.regs, []).forEach(r => { if (r.status !== '취소') (r.ids || []).forEach(id => { c[id] = (c[id] || 0) + 1; }); });
+    return c;
+  }
+  const DEMO_PW = 'demo';
+  async function demo(body) {
+    await new Promise(r => setTimeout(r, 250));
+    if (!body) return { ok: true, state: ls.get(DK.state, null), counts: demoCounts() };
+    const regs = ls.get(DK.regs, []);
+    if (body.action === 'apply') {
+      const d = body.data || {};
+      const st = ls.get(DK.state, null) || window.WS_DEFAULT;
+      const cnt = demoCounts();
+      const full = (d.ids || []).filter(id => { const c = st.classes.find(x => x.id === id); return c && +c.cap && (cnt[id] || 0) >= +c.cap; });
+      if (full.length) return { ok: false, error: 'full', full };
+      const no = 'W27-' + pad(regs.length + 1).padStart(4, '0');
+      if (d.website) return { ok: true, no: 'W27-0000' };
+      regs.push({ no, at: new Date().toISOString(), status: '접수됨', name: d.name, grade: d.grade, school: d.school, phone: d.phone, guardian: d.guardian, ids: d.ids, classes: d.classes, pick: d.pick, memoParent: d.ask || '', memo: '' });
+      ls.set(DK.regs, regs);
+      return { ok: true, no };
+    }
+    if (body.pw !== DEMO_PW) return { ok: false, error: 'auth' };
+    if (body.action === 'login') return { ok: true };
+    if (body.action === 'list') return { ok: true, rows: regs };
+    if (body.action === 'update') { const r = regs.find(x => x.no === body.no); if (!r) return { ok: false, error: 'notfound' }; if (body.status != null) r.status = body.status; if (body.memo != null) r.memo = body.memo; r.upd = new Date().toISOString(); ls.set(DK.regs, regs); return { ok: true }; }
+    if (body.action === 'remove') { ls.set(DK.regs, regs.filter(x => x.no !== body.no)); return { ok: true }; }
+    if (body.action === 'saveSchedule') { const s = Object.assign({}, body.state, { savedAt: new Date().toISOString() }); ls.set(DK.state, s); return { ok: true, savedAt: s.savedAt }; }
+    return { ok: false, error: 'unknown' };
+  }
+  const call = body => DEMO ? demo(body) : gas(body);
+  function validState(s) { return s && Array.isArray(s.classes) && s.classes.length && Array.isArray(s.holidays) && Array.isArray(s.months); }
+  /* 시간표·신청 인원 불러오기: 서버가 안 되면 기본 시간표로 */
+  async function loadPublic() {
+    let state = null, counts = {}, offline = false;
+    try { const r = await call(null); if (r && r.ok) { if (validState(r.state)) state = r.state; counts = r.counts || {}; } else offline = true; } catch (e) { offline = true; }
+    S.counts = counts;
+    S.fromServer = !!state;
+    derive(state || JSON.parse(JSON.stringify(window.WS_DEFAULT)));
+    return { offline };
+  }
+
+  /* ---------- 공통 화면 도구 ---------- */
+  let toastT = 0;
+  function toast(msg) {
+    let t = $('#toast');
+    if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'app-toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+    t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2800);
+  }
+  function navToggle() {
+    document.querySelectorAll('[data-nav-toggle]').forEach(b => b.addEventListener('click', () => {
+      const m = document.getElementById(b.getAttribute('aria-controls'));
+      const open = !m.classList.contains('show');
+      m.classList.toggle('show', open); b.setAttribute('aria-expanded', String(open));
+    }));
+  }
+  function demoBanner() {
+    if (!DEMO) return;
+    const b = document.createElement('div');
+    b.className = 'demo-bar';
+    b.textContent = '미리보기(데모) 모드예요. 접수 내용은 이 브라우저에만 저장돼요.';
+    document.body.prepend(b);
+  }
+  const copyText = async txt => { try { await navigator.clipboard.writeText(txt); return true; } catch (e) { return false; } };
+
+  window.WS = { CFG, DEMO, DEMO_PW, $, esc, W, WORDER, pad, toD, isoOf, addDay, wdOf, md, fmt, dayLabel, okIso, LOGO, LN, GC, GN2, TL, TM, ST, STATUS, S, derive, CLx, hr, months, per, perTxt, clash, freeAny, freeTxt, stDays, stW, inM, termCnt, pairOf, won, showFee, feeTxt, left, isFull, tagHTML, hlHTML, noteHTML, seatHTML, slotHTML, renderTT, call, loadPublic, validState, toast, navToggle, demoBanner, copyText, ls };
+})();
