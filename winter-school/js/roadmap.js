@@ -325,23 +325,24 @@
     const r = replay(ans);
     ans = ans.slice(0, r.steps.length);
     WS.ls.set(KEY, ans);
-    $('#trail').innerHTML = r.steps.map((s, i) => '<li><span><span class="tq">' + esc(N[s.node].short) + '</span><span class="ta">' + esc(val(s.o.l, s.c)) + '</span></span><button class="btn btn-link btn-sm" type="button" data-back="' + i + '">바꾸기</button></li>').join('');
+    const trail = $('#trail');
+    if (trail) trail.innerHTML = r.steps.map((s, i) => '<li><span><span class="tq">' + esc(N[s.node].short) + '</span><span class="ta">' + esc(val(s.o.l, s.c)) + '</span></span><button class="btn btn-link btn-sm" type="button" data-back="' + i + '">바꾸기</button></li>').join('');
     const from = $('#odFrom'), to = $('#odTo');
-    from.textContent = r.c.grade ? GN[r.c.grade] : '우리 아이';
-    from.classList.toggle('wait', !r.c.grade);
-    net.querySelector('.st[data-st="start"] .sub').textContent = r.c.grade ? GN[r.c.grade] : '우리 아이';
+    if (from) { from.textContent = r.c.grade ? GN[r.c.grade] : '우리 아이'; from.classList.toggle('wait', !r.c.grade); }
+    const sub = net && net.querySelector('.st[data-st="start"] .sub');
+    if (sub) sub.textContent = r.c.grade ? GN[r.c.grade] : '우리 아이';
     const stage = $('#stage');
     if (r.node === 'END') {
       const R = decide(r.c);
       lastR = R; lastC = r.c; COPIED = false;
       stage.innerHTML = resultHTML(r.c, R);
-      to.textContent = R.items.map(i => i.name).join(' + '); to.classList.remove('wait');
+      if (to) { to.textContent = R.items.map(i => i.name).join(' + '); to.classList.remove('wait'); }
       const rs = routeState(R.routes);
       MS = { mode: 'r', on: rs.on, edges: rs.edges, dest: new Set(R.st), nx: new Set(R.next.map(n => n.st)) };
     } else {
       lastR = null;
       stage.innerHTML = questionHTML(r.node, r.c, r.steps.length);
-      to.textContent = '질문에 답하면 나와요'; to.classList.add('wait');
+      if (to) { to.textContent = '질문에 답하면 나와요'; to.classList.add('wait'); }
       const rs = routeState(reach(r.node, r.c, []));
       MS = { mode: 'q', on: rs.on, edges: rs.edges, dest: new Set(), nx: new Set() };
     }
@@ -396,10 +397,11 @@
   async function start() {
     WS.navToggle(); WS.demoBanner();
     net = $('#net'); svg = $('#svg');
-    $('#chips').innerHTML = CHIPS.map(([k, l]) => '<button type="button" class="btn btn-outline-secondary btn-sm' + (k === 'all' ? ' active' : '') + '" data-f="' + k + '">' + l + '</button>').join('');
+    const chips = $('#chips');
+    if (chips) chips.innerHTML = CHIPS.map(([k, l]) => '<button type="button" class="btn btn-outline-secondary btn-sm' + (k === 'all' ? ' active' : '') + '" data-f="' + k + '">' + l + '</button>').join('');
     const r = await WS.loadPublic();
     CL = S.CL;
-    $('#mCount').textContent = '반 ' + S.state.classes.length + '개';
+    const mc = $('#mCount'); if (mc) mc.textContent = '반 ' + S.state.classes.length + '개';
     buildStations();
     render(false);
     tt();
