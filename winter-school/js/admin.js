@@ -43,7 +43,7 @@
     if (!r || !r.ok) { if (r && r.error === 'auth') return logout('비밀번호가 바뀌었어요. 다시 로그인해 주세요.'); toast('접수 목록을 불러오지 못했어요.'); return; }
     ROWS = (r.rows || []).slice().sort((a, b) => (b.at || '').localeCompare(a.at || ''));
     const cnt = {};
-    ROWS.forEach(x => { if (x.status !== '취소') (x.ids || []).forEach(id => { cnt[id] = (cnt[id] || 0) + 1; }); });
+    ROWS.forEach(x => { if (x.status !== '취소' && x.status !== '대기') (x.ids || []).forEach(id => { cnt[id] = (cnt[id] || 0) + 1; }); });
     S.counts = cnt;
     renderRegs();
     const d = new Date();
@@ -66,9 +66,9 @@
     const okFee = ROWS.filter(r => r.status === '등록 확정').reduce((a, r) => a + feeOf(r), 0);
     $('#statusSum').innerHTML = '<span class="badge text-bg-dark fs-6">전체 ' + ROWS.length + '건</span>' + STATUS.map(s => { const n = ROWS.filter(r => r.status === s).length; return '<span class="badge ' + stBadge(s) + ' fs-6">' + s + ' ' + n + '</span>'; }).join('') + '<span class="badge text-bg-light border fs-6">등록 확정 교육비 합계 ' + won(okFee) + '</span>';
     $('#classStats').innerHTML = S.state.classes.map(c => {
-      const k = S.CL[c.id], n = S.counts[c.id] || 0, ok = ROWS.filter(r => r.status === '등록 확정' && (r.ids || []).indexOf(c.id) >= 0).length;
+      const k = S.CL[c.id], n = S.counts[c.id] || 0, ok = ROWS.filter(r => r.status === '등록 확정' && (r.ids || []).indexOf(c.id) >= 0).length, wt = ROWS.filter(r => r.status === '대기' && (r.ids || []).indexOf(c.id) >= 0).length;
       const pct = k.cap ? Math.min(100, Math.round(n / k.cap * 100)) : 0;
-      return '<div class="stat-card"><b><span class="nmb" style="--c:' + (GC[k.g] || GC.use) + '"><i></i>' + esc(k.nm) + '</span></b><span class="num">' + n + '</span><span class="text-secondary small">' + (k.cap ? ' / 정원 ' + k.cap + '명' : '명') + ' · 확정 ' + ok + '</span>' +
+      return '<div class="stat-card"><b><span class="nmb" style="--c:' + (GC[k.g] || GC.use) + '"><i></i>' + esc(k.nm) + '</span></b><span class="num">' + n + '</span><span class="text-secondary small">' + (k.cap ? ' / 정원 ' + k.cap + '명' : '명') + ' · 확정 ' + ok + (wt ? ' · <b class="text-warning-emphasis">대기 ' + wt + '</b>' : '') + '</span>' +
         (k.cap ? '<div class="progress mt-1" role="progressbar" aria-label="정원 대비" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100" style="height:6px"><div class="progress-bar' + (n >= k.cap ? ' bg-danger' : '') + '" style="width:' + pct + '%"></div></div>' : '') + '</div>';
     }).join('');
     const list = filtered();

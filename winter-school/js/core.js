@@ -81,7 +81,7 @@
   const tagHTML = t => '<span class="badge tg ' + (t || 'jan') + '">' + (TL[t] || TL.jan) + '</span>';
   const hlHTML = h => h ? '<span class="badge hlb">' + esc(h) + '</span>' : '';
   const noteHTML = n => n ? '<p class="cnote">' + esc(n) + '</p>' : '';
-  const seatHTML = id => { const l = left(id); if (l == null) return ''; return l === 0 ? '<span class="badge text-bg-danger">마감</span>' : l <= 3 ? '<span class="badge text-bg-warning">잔여 ' + l + '석</span>' : '<span class="badge text-bg-light">잔여 ' + l + '석</span>'; };
+  const seatHTML = id => { const l = left(id); if (l == null) return ''; return l === 0 ? '<span class="badge text-bg-danger">마감 · 대기 접수 가능</span>' : l <= 3 ? '<span class="badge text-bg-warning">잔여 ' + l + '석</span>' : '<span class="badge text-bg-light">잔여 ' + l + '석</span>'; };
   function slotHTML(id) {
     const k = S.CL[id];
     const ms = [...new Set(k.iso.map(x => +x.slice(5, 7)))];
@@ -138,7 +138,7 @@
   }
   function demoCounts() {
     const c = {};
-    ls.get(DK.regs, []).forEach(r => { if (r.status !== '취소') (r.ids || []).forEach(id => { c[id] = (c[id] || 0) + 1; }); });
+    ls.get(DK.regs, []).forEach(r => { if (r.status !== '취소' && r.status !== '대기') (r.ids || []).forEach(id => { c[id] = (c[id] || 0) + 1; }); });
     return c;
   }
   const DEMO_PW = 'demo';
@@ -150,13 +150,16 @@
       const d = body.data || {};
       const st = ls.get(DK.state, null) || window.WS_DEFAULT;
       const cnt = demoCounts();
-      const full = (d.ids || []).filter(id => { const c = st.classes.find(x => x.id === id); return c && +c.cap && (cnt[id] || 0) >= +c.cap; });
-      if (full.length) return { ok: false, error: 'full', full };
-      const no = 'W27-' + pad(regs.length + 1).padStart(4, '0');
       if (d.website) return { ok: true, no: 'W27-0000' };
-      regs.push({ no, at: new Date().toISOString(), status: '접수됨', name: d.name, grade: d.grade, school: d.school, phone: d.phone, guardian: d.guardian, ids: d.ids, classes: d.classes, pick: d.pick, memoParent: d.ask || '', memo: '' });
+      const wait = (d.ids || []).filter(id => { const c = st.classes.find(x => x.id === id); return c && +c.cap && (cnt[id] || 0) >= +c.cap; });
+      const okIds = (d.ids || []).filter(id => wait.indexOf(id) < 0);
+      const lab = list => list.map(id => (d.labels || {})[id] || id).join(', ');
+      const at = new Date().toISOString(), base = { at, name: d.name, grade: d.grade, school: d.school, phone: d.phone, guardian: d.guardian, pick: d.pick, memoParent: d.ask || '' };
+      let no = '', waitNo = '';
+      if (okIds.length) { no = 'W27-' + pad(regs.length + 1).padStart(4, '0'); regs.push(Object.assign({ no, status: '접수됨', ids: okIds, classes: lab(okIds), memo: '' }, base)); }
+      if (wait.length) { waitNo = 'W27-' + pad(regs.length + 1).padStart(4, '0'); regs.push(Object.assign({ no: waitNo, status: '대기', ids: wait, classes: lab(wait), memo: no ? '함께 접수: ' + no : '' }, base)); }
       ls.set(DK.regs, regs);
-      return { ok: true, no };
+      return { ok: true, no, waitNo, wait };
     }
     if (body.pw !== DEMO_PW) return { ok: false, error: 'auth' };
     if (body.action === 'login') return { ok: true };

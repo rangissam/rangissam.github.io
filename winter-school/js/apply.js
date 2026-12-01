@@ -61,12 +61,12 @@
   }
   function itemHTML(c) {
     const full = isFull(c.id), on = sel.has(c.id);
-    return '<label class="cls-item' + (on ? ' on' : '') + (full ? ' dis' : '') + '" style="--c:' + (GC[c.g] || GC.use) + '">' +
-      '<input class="form-check-input" type="checkbox" value="' + esc(c.id) + '"' + (on ? ' checked' : '') + (full ? ' disabled' : '') + '>' +
+    return '<label class="cls-item' + (on ? ' on' : '') + (full ? ' wait' : '') + '" style="--c:' + (GC[c.g] || GC.use) + '">' +
+      '<input class="form-check-input" type="checkbox" value="' + esc(c.id) + '"' + (on ? ' checked' : '') + '>' +
       '<span><b>' + esc(c.nm) + '</b> ' + (rec.has(c.id) ? '<span class="badge rec">길찾기 추천</span> ' : '') + tagHTML(c.term) + ' ' + hlHTML(c.hl) + ' ' + seatHTML(c.id) +
       '<span class="meta d-block mt-1">' + esc(c.day) + ' ' + esc(c.t) + ' · ' + c.d.length + '회 · 대상 ' + esc(c.who || '-') + '</span>' + (feeTxt(c.id) ? '<span class="meta d-block fee">' + feeTxt(c.id) + '</span>' : '') +
       (c.note ? '<span class="meta d-block text-secondary">' + esc(c.note) + '</span>' : '') +
-      (full ? '<span class="meta d-block text-danger fw-bold">정원이 찼어요. 대기 접수는 카카오톡으로 문의해 주세요.</span>' : '') + '</span></label>';
+      (full ? '<span class="meta d-block text-danger fw-bold">정원이 찼어요. 고르시면 대기로 접수돼요. 미결제자가 생기면 바로 연락 드리겠습니다.</span>' : '') + '</span></label>';
   }
   function renderList() {
     const grade = $('#fGrade').value, g = gNo(grade);
@@ -82,9 +82,11 @@
   }
   function renderSum() {
     const ids = [...sel].filter(id => S.CL[id]);
-    $('#sumList').innerHTML = ids.length ? '<ul class="list-unstyled mb-0 small">' + ids.map(id => { const c = S.CL[id]; return '<li class="mb-2"><b>' + esc(c.nm) + '</b><br><span class="text-secondary">' + esc(c.day) + ' ' + esc(c.t) + ' · ' + c.d.length + '회</span>' + (feeTxt(id) ? '<br><span class="fee">' + feeTxt(id) + '</span>' : '') + '</li>'; }).join('') + '</ul>' : '<p class="text-secondary small mb-0">아직 고른 반이 없어요.</p>';
-    if (ids.length && showFee() && ids.some(id => S.CL[id].fee)) {
-      const total = ids.reduce((a, id) => a + S.CL[id].fee, 0), miss = ids.filter(id => !S.CL[id].fee).length;
+    $('#sumList').innerHTML = ids.length ? '<ul class="list-unstyled mb-0 small">' + ids.map(id => { const c = S.CL[id]; return '<li class="mb-2"><b>' + esc(c.nm) + '</b>' + (isFull(id) ? ' <span class="badge text-bg-warning">대기 접수</span>' : '') + '<br><span class="text-secondary">' + esc(c.day) + ' ' + esc(c.t) + ' · ' + c.d.length + '회</span>' + (feeTxt(id) ? '<br><span class="fee">' + feeTxt(id) + '</span>' : '') + '</li>'; }).join('') + '</ul>' : '<p class="text-secondary small mb-0">아직 고른 반이 없어요.</p>';
+    const waits = ids.filter(id => isFull(id)), regs = ids.filter(id => !isFull(id));
+    if (waits.length) $('#sumList').insertAdjacentHTML('beforeend', '<div class="alert alert-warning small mt-2 mb-0">대기 접수 반은 미결제자가 생기면 바로 연락 드리겠습니다.</div>');
+    if (regs.length && showFee() && regs.some(id => S.CL[id].fee)) {
+      const total = regs.reduce((a, id) => a + S.CL[id].fee, 0), miss = regs.filter(id => !S.CL[id].fee).length;
       $('#sumList').insertAdjacentHTML('beforeend', '<div class="fee-total">교육비 합계 <b>' + won(total) + '</b></div>' + (miss ? '<p class="small text-secondary mb-0 mt-1">교육비가 아직 정해지지 않은 반은 상담 때 안내해요.</p>' : ''));
     }
     const pairs = [];
@@ -106,8 +108,9 @@
     if (!name) { showErr('학생 이름을 적어 주세요.'); $('#fName').focus(); return; }
     if (!levelNow()) { showErr('학교급(초등학교·중학교·고등학교)을 골라 주세요.'); $('#lvE').focus(); return; }
     if (!grade) { showErr('학년을 골라 주세요.'); $('#fGrade').focus(); return; }
+    if (!val('#fSchool')) { showErr('학교 이름을 적어 주세요.'); $('#fSchool').focus(); return; }
     if (!phoneOk(phone)) { showErr('보호자 연락처를 010-0000-0000 형태로 적어 주세요.'); $('#fPhone').focus(); return; }
-    const ids = [...sel].filter(id => S.CL[id] && !isFull(id) && canTake(S.CL[id], gNo(grade)));
+    const ids = [...sel].filter(id => S.CL[id] && canTake(S.CL[id], gNo(grade)));
     if (!ids.length) { showErr('듣고 싶은 반을 하나 이상 골라 주세요.'); $('#classList').scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
     if (!$('#fAgree').checked) { showErr('개인정보 수집·이용에 동의해 주세요.'); $('#fAgree').focus(); return; }
     showErr('');
@@ -115,6 +118,7 @@
     const data = {
       name, grade, school: val('#fSchool'), guardian: val('#fGuardian'), phone: fmtPhone(phone),
       ids, classes: ids.map(id => S.CL[id].nm + ' (' + S.CL[id].day + ' ' + S.CL[id].t + ')').join(', '),
+      labels: Object.fromEntries(ids.map(id => [id, S.CL[id].nm + ' (' + S.CL[id].day + ' ' + S.CL[id].t + ')'])),
       pick: pick && pick.text ? pick.text : '', ask: val('#fMemo'), agree: true, website: val('#fWebsite')
     };
     const btn = $('#submitBtn');
@@ -123,8 +127,12 @@
       const r = await WS.call({ action: 'apply', data });
       if (r && r.ok) {
         $('#applyForm').hidden = true; $('#pickNote').innerHTML = '';
-        $('#doneNo').textContent = r.no;
-        $('#doneSum').innerHTML = '<ul class="list-group">' + '<li class="list-group-item"><b>학생</b> ' + esc(name) + ' (' + esc(grade) + ')</li>' + ids.map(id => '<li class="list-group-item">' + esc(S.CL[id].nm) + ' <span class="text-secondary small">' + esc(S.CL[id].day + ' ' + S.CL[id].t) + '</span></li>').join('') + '</ul>';
+        const wait = Array.isArray(r.wait) ? r.wait : [];
+        $('#doneNo').textContent = r.no || r.waitNo || '';
+        $('#doneSum').innerHTML = (r.no && r.waitNo ? '<p class="text-center small mb-2">대기 접수번호 <b>' + esc(r.waitNo) + '</b></p>' : '') +
+          '<ul class="list-group">' + '<li class="list-group-item"><b>학생</b> ' + esc(name) + ' (' + esc(grade) + ')</li>' +
+          ids.map(id => '<li class="list-group-item">' + esc(S.CL[id].nm) + (wait.indexOf(id) >= 0 ? ' <span class="badge text-bg-warning">대기</span>' : '') + ' <span class="text-secondary small">' + esc(S.CL[id].day + ' ' + S.CL[id].t) + '</span></li>').join('') + '</ul>' +
+          (wait.length ? '<div class="alert alert-warning mt-3 mb-0"><b>대기 접수:</b> ' + esc(wait.map(id => S.CL[id] ? S.CL[id].nm : id).join(', ')) + '<br>미결제자가 생기면 바로 연락 드리겠습니다.</div>' : '');
         $('#doneCard').hidden = false;
         WS.ls.set('ws27-pick', null);
         $('#doneCard').scrollIntoView({ block: 'start', behavior: 'smooth' });

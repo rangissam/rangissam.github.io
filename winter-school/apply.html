@@ -60,8 +60,8 @@
             </select>
           </div>
           <div class="col-sm-6">
-            <label class="form-label" for="fSchool">학교 </label>
-            <input class="form-control" id="fSchool" name="school" type="text" autocomplete="off" maxlength="30" placeholder="예: 강동초등학교">
+            <label class="form-label" for="fSchool">학교 <span class="req">*</span></label>
+            <input class="form-control" id="fSchool" name="school" type="text" autocomplete="off" maxlength="30" placeholder="예: 강동초등학교" required>
           </div>
         </div>
 
@@ -106,7 +106,7 @@
         <p class="text-secondary mb-1">접수번호</p>
         <p class="no" id="doneNo">W27-0000</p>
         <div class="text-start mx-auto" style="max-width:440px" id="doneSum"></div>
-        <p class="mt-3">확인하고 연락드리겠습니다. 접수신청 후 결제까지 완료되면 수강이 확정됩니다.</p>
+        <p class="mt-3">확인하고 연락드리겠습니다.</p>
         <div class="d-flex flex-wrap justify-content-center gap-2">
           <a class="btn btn-outline-secondary" href="http://qr.kakao.com/talk/VEuvwnoJPfX_KVBYlvZAvJXYroM-" target="_blank" rel="noopener">카카오톡으로 문의하기</a>
           <a class="btn btn-primary" href="index.html">처음으로</a>
@@ -120,7 +120,7 @@
         <div id="sumList"><p class="text-secondary small mb-0">아직 고른 반이 없어요.</p></div>
         <div id="sumWarn"></div>
         <hr>
-        <p class="small text-secondary mb-0">우리 아이에게 맞는 추천 과정은 <a href="index.html#finder">과정 길찾기</a>로 
+        <p class="small text-secondary mb-0">우리 아이에게 맞는 추천 과정은 <a href="index.html#finder">과정 길찾기</a>로 먼저 
           찾아보세요.</p>
       </div>
     </aside>
@@ -130,6 +130,8 @@
 <footer class="site-foot">
   <div class="container">
     <img src="img/logo-wide.png" alt="랑이쌤컴퓨터" class="mb-3">
+    <p class="mb-1"><b>접수 안내</b> 접수신청 후 결제까지 완료되면 수강이 확정됩니다.</p>
+    <p class="mb-0"> <a href="http://qr.kakao.com/talk/VEuvwnoJPfX_KVBYlvZAvJXYroM-" target="_blank" rel="noopener">카카오톡 채널 1:1 채팅</a></p>
   </div>
 </footer>
 
