@@ -21,12 +21,12 @@
   /* ---------- 노선·분류 (로고 색) ---------- */
   const LOGO = { navy: '#00009D', yellow: '#FEC700', pink: '#C81653', green: '#7CAF11' };
   const LN = {
-    doc: { n: '문서·발표선', c: LOGO.green, d: '학교 과제 → 문서 자격증' },
+    doc: { n: '수행평가 대비선', c: LOGO.green, d: '학교 과제 → 문서 자격증' },
     code: { n: '코딩선', c: LOGO.navy, d: '블록 → 파이썬 → 코딩 자격증' },
     make: { n: '코딩활용선', c: LOGO.pink, d: '중고등 · AI와 웹앱 만들기' }
   };
   const GC = { use: LOGO.green, code: LOGO.navy, cert: '#333333', make: LOGO.pink };
-  const GN2 = { use: '문서·발표', code: '코딩', cert: '자격증', make: '코딩 활용' };
+  const GN2 = { use: '수행평가 대비', code: '코딩', cert: '자격증', make: '코딩 활용' };
   const TL = { jan: '1월반', feb: '2월반', both: '1~2월 연결' };
   const TM = { jan: [1], feb: [2], both: [1, 2] };
   const ST = {
@@ -34,7 +34,7 @@
     use: { n: '활용반', s: '한글·파워포인트·엑셀', c: LN.doc.c, col: 2, row: 1, cls: [], p: '한 반에서 각자 고른 프로그램을 자기 수준에 맞춰 배우는 반이에요.' },
     blk: { n: '블록코딩반', s: '엔트리 · 오후반은 정보 수행평가 대비', c: LN.code.c, col: 2, row: 2, cls: [], p: '엔트리로 반복·조건·변수를 익혀요. 오후반은 중학교 정보 교과 수행평가 대비반이에요. 같은 반이어도 수준에 따라 다른 미션으로 수업해요.' },
     py: { n: '파이썬 기초반', s: '생각하는 힘을 기르는 코딩', c: LN.code.c, col: 3, row: 2, cls: [], p: 'AI 시대에 생각하는 힘을 기르는 코딩, 파이썬의 첫걸음이에요. 토요일반과 일요일반은 같은 과정이고, 수준에 따라 기본 미션과 도전 미션으로 나눠 수업해요.' },
-    cert: { n: '자격증 준비반', s: 'ITQ·COS·COS Pro·컴활 2급', c: '#333333', col: 4, row: 1, cls: [], x: 1, p: '문서·발표선과 코딩선이 만나는 환승역이에요. COS·COS Pro는 우리 원에서 응시해요.' },
+    cert: { n: '자격증 준비반', s: 'ITQ·COS·COS Pro·컴활 2급', c: '#333333', col: 4, row: 1, cls: [], x: 1, p: '수행평가 대비선과 코딩선이 만나는 환승역이에요. COS·COS Pro는 우리 원에서 응시해요.' },
     app: { n: '학습비서 웹앱반', s: 'AI 공부 도우미 만들기', c: LN.make.c, col: 3, row: 3, cls: [], p: '내 공부에 맞는 공부 도우미 웹앱을 AI와 함께 만들어요. AI에게 맡기지 않고, AI가 만든 코드를 읽고 고치며 생각하는 힘을 길러요.' },
     vibe: { n: '바이브코딩반', s: '내 아이디어로 서비스', c: LN.make.c, col: 4, row: 3, cls: [], p: '생활 속 불편한 점을 골라 기획서부터 웹 서비스 완성까지 해요. 기획을 쪼개 AI에게 정확히 설명하는 생각하는 힘을 길러요.' }
   };

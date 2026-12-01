@@ -3,7 +3,7 @@
   const { $, esc, S, GC, GN2, canTake, cntOf, tagHTML, seatHTML } = WS;
   const LV = { e: [4, 5, 6], m: [7, 8, 9], h: [10, 11, 12] };
   const LN = { e: '초등학생', m: '중학생', h: '고등학생' };
-  const GOAL = { use: '문서·발표', code: '코딩', make: '코딩 활용', cert: '자격증' };
+  const GOAL = { use: '수행평가 대비', code: '코딩', make: '코딩 활용', cert: '자격증' };
   const KAKAO = (WS.CFG && WS.CFG.KAKAO) || 'http://qr.kakao.com/talk/VEuvwnoJPfX_KVBYlvZAvJXYroM-';
   let ready = false;
 

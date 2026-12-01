@@ -78,7 +78,7 @@
       return '<tr class="' + (r.status === '취소' ? 'st-cancel' : '') + '" data-no="' + esc(r.no) + '"><td class="text-nowrap"><b>' + esc(r.no) + '</b><br><small class="text-secondary">' + esc(when(r.at)) + '</small></td>' +
         '<td><b>' + esc(r.name) + '</b> <span class="text-secondary">' + esc(r.grade) + '</span>' + (r.school ? '<br><small class="text-secondary">' + esc(r.school) + '</small>' : '') + '</td>' +
         '<td class="text-nowrap"><a href="tel:' + esc(String(r.phone || '').replace(/[^0-9]/g, '')) + '">' + esc(r.phone) + '</a>' + (r.guardian ? '<br><small class="text-secondary">' + esc(r.guardian) + '</small>' : '') + '</td>' +
-        '<td style="min-width:180px">' + cls + ((/\[준비 자격증: ([^\]]+)\]/.exec(r.classes || '') || [])[1] ? '<div class="small fw-bold mt-1">준비 자격증: ' + esc(/\[준비 자격증: ([^\]]+)\]/.exec(r.classes)[1]) + '</div>' : '') + '</td>' +
+        '<td style="min-width:180px">' + cls + ((/\[준비 자격증: ([^\]]+)\]/.exec(r.classes || '') || [])[1] ? '<div class="small fw-bold mt-1">준비 자격증: ' + esc(/\[준비 자격증: ([^\]]+)\]/.exec(r.classes)[1]) + '</div>' : '') + ((/\[배울 프로그램: ([^\]]+)\]/.exec(r.classes || '') || [])[1] ? '<div class="small fw-bold mt-1">배울 프로그램: ' + esc(/\[배울 프로그램: ([^\]]+)\]/.exec(r.classes)[1]) + '</div>' : '') + '</td>' +
         '<td class="text-nowrap">' + (feeOf(r) ? won(feeOf(r)) : '<span class="text-secondary">-</span>') + '</td>' +
         '<td><select class="form-select form-select-sm" data-status aria-label="상태">' + STATUS.map(s => '<option' + (s === r.status ? ' selected' : '') + '>' + s + '</option>').join('') + '</select></td>' +
         '<td style="min-width:160px"><textarea class="form-control form-control-sm" rows="1" data-memo aria-label="메모" placeholder="메모">' + esc(r.memo || '') + '</textarea></td>' +
@@ -99,7 +99,7 @@
   }
 
   /* ---------- 시간표 편집 ---------- */
-  const CHIPS = [['all', '전체'], ['use', '문서·발표'], ['code', '코딩'], ['cert', '자격증'], ['make', '코딩 활용']];
+  const CHIPS = [['all', '전체'], ['use', '수행평가 대비'], ['code', '코딩'], ['cert', '자격증'], ['make', '코딩 활용']];
   function tt() { WS.renderTT({ edit: true, filter: FILTER, mon: MON }); }
   function saveStateUI() {
     const s = $('#saveState');

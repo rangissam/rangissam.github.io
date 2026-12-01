@@ -324,13 +324,13 @@
   }
   function goApply() {
     if (!lastR) { location.href = 'apply.html'; return; }
-    WS.ls.set('ws27-pick', { grade: lastC.grade, cert: lastR.certKind || '', items: lastR.items.map(i => ({ ids: i.ids, name: i.name })), text: resultText(lastC, lastR), at: Date.now() });
+    WS.ls.set('ws27-pick', { grade: lastC.grade, cert: lastR.certKind || '', tool: lastC.tool || '', items: lastR.items.map(i => ({ ids: i.ids, name: i.name })), text: resultText(lastC, lastR), at: Date.now() });
     location.href = 'apply.html';
   }
 
   /* ---------- 전체 시간표 ---------- */
   let FILTER = 'all', MON = '1';
-  const CHIPS = [['all', '전체'], ['use', '문서·발표'], ['code', '코딩'], ['cert', '자격증'], ['make', '코딩 활용']];
+  const CHIPS = [['all', '전체'], ['use', '수행평가 대비'], ['code', '코딩'], ['cert', '자격증'], ['make', '코딩 활용']];
   /* 전체 시간표는 curriculum.html로 옮겼어요. 이 페이지에 시간표 칸이 있을 때만 그려요 */
   function tt() { if ($('#wk') && $('#dl') && $('#tbl')) WS.renderTT({ edit: false, filter: FILTER, mon: MON }); }
 

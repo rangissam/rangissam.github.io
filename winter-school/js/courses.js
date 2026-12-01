@@ -48,11 +48,13 @@
   };
   /* 자격증반: 횟수는 준비하는 자격증에 따라 정해져요 */
   const CERT_NOTE = '준비 횟수는 자격증 종류에 따라 정해져요. 상담 때 시험 일정에 맞춰 함께 정해요.';
+  /* 수행평가 대비반: 접수할 때 고르는 프로그램 */
+  const TOOL_PICK = ['파워포인트', '한글', '엑셀'];
   const CERT_PICK = ['ITQ 한글', 'ITQ 엑셀', 'ITQ 파워포인트', 'COS (블록코딩)', 'COS Pro 파이썬 2급', '컴퓨터활용능력 2급'];
   /* 반에 맞는 내용 고르기 */
   function contentOf(c) {
     if (!c) return null;
-    if (c.st === 'use') return { kind: 'tool', tools: ['ppt', 'hwp', 'xls', 'dl'].map(k => Object.assign({ k }, TOOL[k])) };
+    if (c.st === 'use') return { kind: 'tool', tools: ['ppt', 'hwp', 'xls'].map(k => Object.assign({ k }, TOOL[k])) };
     if (c.st === 'blk') return (/수행평가/.test(c.hl || '') || /정보/.test(c.n || '')) ? { kind: 'lv', n: '정보 수행평가', base: INFO.base, adv: INFO.adv } : { kind: 'lv', n: '블록코딩', base: BLK.base, adv: BLK.adv };
     if (c.st === 'py') return { kind: 'lv', n: '파이썬', base: PY.base, adv: PY.adv, why: WHY.py };
     if (c.st === 'app') return { kind: 'lv', n: '학습비서 웹앱', base: APP.base, adv: APP.adv, why: WHY.make };
@@ -60,5 +62,5 @@
     if (c.st === 'cert') return { kind: 'cert', certs: ['itq', 'cos', 'cospro', 'khl'].map(k => Object.assign({ k }, CERT[k])), note: CERT_NOTE };
     return null;
   }
-  window.WS_COURSES = { TOOL, BLK, INFO, PY, CERT, APP, VIBE, WHY, CERT_NOTE, CERT_PICK, contentOf };
+  window.WS_COURSES = { TOOL_PICK, TOOL, BLK, INFO, PY, CERT, APP, VIBE, WHY, CERT_NOTE, CERT_PICK, contentOf };
 })();

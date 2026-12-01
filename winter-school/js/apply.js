@@ -34,6 +34,34 @@
   }
   const val = id => { const e = $(id); return e ? e.value.trim() : ''; };
 
+  /* ---------- 수행평가 대비반: 배울 프로그램 (꼭 골라야 해요) ---------- */
+  const TOOL_PICK = (window.WS_COURSES && window.WS_COURSES.TOOL_PICK) || ['파워포인트', '한글', '엑셀'];
+  const TOOL_FROM = { ppt: '파워포인트', hwp: '한글', xls: '엑셀' };
+  const toolSel = new Set();
+  const isUse = id => !!(S.CL[id] && S.CL[id].g === 'use');
+  const useIds = ids => ids.filter(isUse);
+  function toolBox() {
+    let b = $('#toolBox');
+    if (b) return b;
+    b = document.createElement('div');
+    b.id = 'toolBox'; b.className = 'cert-box tool-box mt-3'; b.hidden = true;
+    b.innerHTML = '<p class="fw-bold mb-1">배울 프로그램 <span class="req">*</span></p>' +
+      '<p class="small text-secondary mb-2">수행평가 대비반은 파워포인트, 한글, 엑셀 중에서 골라 배워요. 1월반·2월반을 함께 들으면 여러 개를 골라도 돼요.</p>' +
+      '<div class="cert-picks">' + TOOL_PICK.map((x, i) => '<div class="form-check"><input class="form-check-input" type="checkbox" id="tp' + i + '" value="' + esc(x) + '"><label class="form-check-label" for="tp' + i + '">' + esc(x) + '</label></div>').join('') + '</div>';
+    $('#classList').insertAdjacentElement('afterend', b);
+    b.addEventListener('change', e => {
+      const i = e.target.closest('input[type=checkbox]'); if (!i) return;
+      if (i.checked) toolSel.add(i.value); else toolSel.delete(i.value);
+    });
+    return b;
+  }
+  function syncTool() {
+    const b = toolBox();
+    b.hidden = !useIds([...sel]).length;
+    b.querySelectorAll('input[type=checkbox]').forEach(i => { i.checked = toolSel.has(i.value); });
+  }
+  const toolText = () => TOOL_PICK.filter(x => toolSel.has(x)).join(', ');
+
   /* ---------- 자격증반: 준비할 자격증 (꼭 골라야 해요) ---------- */
   const CERT_PICK = (window.WS_COURSES && window.WS_COURSES.CERT_PICK) || ['ITQ 한글', 'ITQ 엑셀', 'ITQ 파워포인트', 'COS (블록코딩)', 'COS Pro 파이썬 2급', '컴퓨터활용능력 2급'];
   const CERT_FROM = { cos: 'COS (블록코딩)', cospro: 'COS Pro 파이썬 2급', khl: '컴퓨터활용능력 2급' };
@@ -47,7 +75,7 @@
       '<p class="small text-secondary mb-2">자격증반은 준비하는 자격증 종류에 따라 준비 횟수가 정해져요. 준비할 자격증을 모두 골라 주세요.</p>' +
       '<div class="cert-picks">' + CERT_PICK.concat(['기타']).map((x, i) => '<div class="form-check"><input class="form-check-input" type="checkbox" id="cp' + i + '" value="' + esc(x) + '"><label class="form-check-label" for="cp' + i + '">' + esc(x) + '</label></div>').join('') + '</div>' +
       '<input class="form-control mt-2" id="certEtc" type="text" maxlength="40" placeholder="기타 자격증 이름을 적어 주세요" hidden>';
-    $('#classList').insertAdjacentElement('afterend', b);
+    toolBox().insertAdjacentElement('afterend', b);
     b.addEventListener('change', e => {
       const i = e.target.closest('input[type=checkbox]'); if (!i) return;
       if (i.checked) certSel.add(i.value); else certSel.delete(i.value);
@@ -104,7 +132,7 @@
     const pairs = [];
     ids.forEach((a, i) => ids.slice(i + 1).forEach(b => { if (clashM(a, b)) pairs.push(S.CL[a].nm + '와 ' + S.CL[b].nm); }));
     $('#sumWarn').innerHTML = pairs.length ? '<div class="alert alert-warning small mt-2 mb-0">시간이 겹치는 반이 있어요: ' + esc(pairs.join(', ')) + '</div>' : '';
-    syncCert();
+    syncTool(); syncCert();
   }
   function showErr(msg) { const e = $('#formErr'); e.textContent = msg; e.hidden = !msg; if (msg) e.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   const phoneOk = v => /^0\d{1,2}-?\d{3,4}-?\d{4}$/.test(v.replace(/\s/g, ''));
@@ -125,6 +153,8 @@
     if (!phoneOk(phone)) { showErr('보호자 연락처를 010-0000-0000 형태로 적어 주세요.'); $('#fPhone').focus(); return; }
     const ids = [...sel].filter(id => S.CL[id] && canTake(S.CL[id], gNo(grade)));
     if (!ids.length) { showErr('듣고 싶은 반을 하나 이상 골라 주세요.'); $('#classList').scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    const tool = toolText();
+    if (useIds(ids).length && !toolSel.size) { showErr('수행평가 대비반을 고르셨어요. 배울 프로그램(파워포인트·한글·엑셀)을 골라 주세요.'); $('#toolBox').scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
     const cert = certText();
     if (certIds(ids).length && (!certSel.size || (certSel.has('기타') && !val('#certEtc')))) {
       showErr(certSel.has('기타') && !val('#certEtc') ? '기타 자격증 이름을 적어 주세요.' : '자격증 준비반을 고르셨어요. 준비할 자격증을 골라 주세요.');
@@ -132,11 +162,11 @@
     }
     if (!$('#fAgree').checked) { showErr('개인정보 수집·이용에 동의해 주세요.'); $('#fAgree').focus(); return; }
     showErr('');
-    const lab = id => S.CL[id].nm + ' (' + S.CL[id].day + ' ' + S.CL[id].t + ')' + (WS.isCert(id) && cert ? ' [준비 자격증: ' + cert + ']' : '');
+    const lab = id => S.CL[id].nm + ' (' + S.CL[id].day + ' ' + S.CL[id].t + ')' + (WS.isCert(id) && cert ? ' [준비 자격증: ' + cert + ']' : '') + (isUse(id) && tool ? ' [배울 프로그램: ' + tool + ']' : '');
     const pick = WS.ls.get('ws27-pick', null);
     const data = {
       name, grade, school: val('#fSchool'), guardian: val('#fGuardian'), phone: fmtPhone(phone),
-      ids, classes: ids.map(lab).join(', '), labels: Object.fromEntries(ids.map(id => [id, lab(id)])), cert: certIds(ids).length ? cert : '',
+      ids, classes: ids.map(lab).join(', '), labels: Object.fromEntries(ids.map(id => [id, lab(id)])), cert: certIds(ids).length ? cert : '', tool: useIds(ids).length ? tool : '',
       pick: pick && pick.text ? pick.text : '', ask: val('#fMemo'), agree: true, website: val('#fWebsite')
     };
     const btn = $('#submitBtn');
@@ -149,7 +179,7 @@
         $('#doneNo').textContent = r.no || r.waitNo || '';
         $('#doneSum').innerHTML = (r.no && r.waitNo ? '<p class="text-center small mb-2">대기 접수번호 <b>' + esc(r.waitNo) + '</b></p>' : '') +
           '<ul class="list-group">' + '<li class="list-group-item"><b>학생</b> ' + esc(name) + ' (' + esc(grade) + ')</li>' +
-          ids.map(id => '<li class="list-group-item">' + esc(S.CL[id].nm) + (wait.indexOf(id) >= 0 ? ' <span class="badge text-bg-warning">대기</span>' : '') + ' <span class="text-secondary small">' + esc(S.CL[id].day + ' ' + S.CL[id].t) + '</span>' + (WS.isCert(id) && cert ? '<br><small class="fw-bold">준비 자격증: ' + esc(cert) + '</small>' : '') + '</li>').join('') + '</ul>' +
+          ids.map(id => '<li class="list-group-item">' + esc(S.CL[id].nm) + (wait.indexOf(id) >= 0 ? ' <span class="badge text-bg-warning">대기</span>' : '') + ' <span class="text-secondary small">' + esc(S.CL[id].day + ' ' + S.CL[id].t) + '</span>' + (WS.isCert(id) && cert ? '<br><small class="fw-bold">준비 자격증: ' + esc(cert) + '</small>' : '') + (isUse(id) && tool ? '<br><small class="fw-bold">배울 프로그램: ' + esc(tool) + '</small>' : '') + '</li>').join('') + '</ul>' +
           (wait.length ? '<div class="alert alert-warning mt-3 mb-0"><b>대기 접수:</b> ' + esc(wait.map(id => S.CL[id] ? S.CL[id].nm : id).join(', ')) + '<br>미결제자가 생기면 바로 연락 드리겠습니다.</div>' : '');
         $('#doneCard').hidden = false;
         WS.ls.set('ws27-pick', null);
@@ -175,6 +205,7 @@
     if (pick && pick.items && Date.now() - (pick.at || 0) < 1000 * 60 * 60 * 24 * 3) {
       pick.items.forEach(it => { it.ids.forEach(id => rec.add(id)); if (it.ids.length === 1 && !isFull(it.ids[0])) sel.add(it.ids[0]); });
       if (CERT_FROM[pick.cert]) certSel.add(CERT_FROM[pick.cert]);
+      if (TOOL_FROM[pick.tool]) toolSel.add(TOOL_FROM[pick.tool]);
       const lv = PICK_LV[pick.grade];
       if (lv) { $('#lv' + lv.toUpperCase()).checked = true; setLevel(lv, GRADE_FROM[pick.grade]); }
       $('#pickNote').innerHTML = '<div class="alert alert-info"><b>길찾기 추천:</b> ' + esc(pick.items.map(i => i.name).join(' + ')) + '<br><span class="small">추천 반에 표시를 해 두었어요. 1월반·2월반이나 요일이 나뉜 반은 원하는 쪽을 골라 주세요.</span></div>';
