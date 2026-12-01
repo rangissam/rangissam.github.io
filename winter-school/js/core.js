@@ -159,6 +159,7 @@
       if (!cs.length) return '';
       return '<div class="dlr"' + (cs.some(shown) ? '' : ' hidden') + '><b' + (d === 0 || d === 6 ? ' class="we"' : '') + '>' + W[d] + '</b><div class="cs">' + cs.map(c => chip(c, d)).join('') + '</div></div>';
     }).join('');
+    if (!$(o.tbl + ' tbody')) return;
     $(o.tbl + ' tbody').innerHTML = list.map(c => {
       const nm = '<b class="nmb" style="--c:' + (GC[c.g] || GC.use) + '"><i></i>' + esc(c.n) + '</b>';
       return '<tr' + (shown(c) ? '' : ' hidden') + '><td class="nm" data-l="반">' + (o.edit ? '<button type="button" class="btn btn-link p-0 text-start" data-edit="' + esc(c.id) + '">' + nm + '</button>' : nm) + (c.hl ? '<br>' + hlHTML(c.hl) : '') + (c.note ? '<span class="tnote">' + esc(c.note) + '</span>' : '') + '</td><td data-l="기간">' + tagHTML(c.term) + '</td><td data-l="대상">' + esc(c.who) + '</td><td class="tm" data-l="요일·시간">' + esc(c.day) + ' ' + esc(c.t) + '</td><td class="cn" data-l="횟수">' + cntOf(c.id) + (c.cap ? '<br><small class="text-secondary">정원 ' + c.cap + '명</small>' : '') + (c.fee && (o.edit || showFee()) ? '<br><small class="fee">교육비 ' + won(c.fee) + (o.edit && !showFee() ? ' (학부모 화면 비공개)' : '') + '</small>' : (o.edit ? '<br><small class="text-secondary">교육비 미입력</small>' : '')) + '</td><td class="dt" data-l="수업 날짜">' + (c.d.length ? c.d.map(esc).join(', ') : '날짜 없음') + '</td></tr>';

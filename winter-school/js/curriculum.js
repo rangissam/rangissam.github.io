@@ -70,6 +70,7 @@
   }
   function renderList() {
     const shown = GROUPS.filter(match);
+    if (!$('#curList')) return;
     $('#curList').innerHTML = shown.length ? ORDER.map(g => {
       const gs = shown.filter(G => G.g === g);
       return gs.length ? '<h2 class="cur-gh" style="--c:' + GC[g] + '"><i></i>' + esc(GN2[g]) + ' <small>' + gs.length + '개 과정</small></h2><div class="cur-grid">' + gs.map(cardHTML).join('') + '</div>' : '';
@@ -83,6 +84,7 @@
     const cs = R.courses.map(c => '<li style="--c:' + (GC[c.g] || GC.use) + '"><b>' + esc(c.n) + '</b><span>' + (c.cnt ? c.cnt + '회' : '') + (c.fee && WS.showFee() ? ' · <span class="fee">' + WS.won(c.fee) + '</span>' : '') + (c.pick ? ' · 파워포인트·한글·엑셀 중 선택' : '') + '</span></li>').join('');
     const days = WS.WORDER.filter(d => R.slots.some(x => x.day === d));
     const xs = days.map(d => '<div class="rs-row"><b>' + WS.W[d] + '</b><div class="rs-cells">' + R.slots.filter(x => x.day === d).map(x => { const full = WS.regFull(x.id), l = WS.regLeft(x.id); return '<span class="rs-cell view' + (full ? ' full' : '') + '"><span><b>' + esc(WS.hm(x.s)) + '</b><small>' + (full ? '마감' : l == null ? '' : '잔여 ' + l + '석') + '</small></span></span>'; }).join('') + '</div></div>').join('');
+    if (!$('#regInfo')) return;
     $('#regInfo').innerHTML = (cs ? '<p class="fw-bold mb-1 mt-3">정규 과정</p><ul class="hf-list">' + cs + '</ul>' : '') + (xs ? '<p class="fw-bold mb-1 mt-3">수업 가능한 시간</p><div class="rs">' + xs + '</div>' : '');
   }
   function setG(g) {
