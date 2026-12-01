@@ -46,12 +46,17 @@
             <input class="form-control" id="fName" name="name" type="text" autocomplete="off" maxlength="20" required>
           </div>
           <div class="col-sm-6">
+            <span class="form-label d-block" id="fLevelLbl">학교급 <span class="req">*</span></span>
+            <div class="btn-group w-100" role="radiogroup" aria-labelledby="fLevelLbl" id="fLevel">
+              <input type="radio" class="btn-check" name="level" id="lvE" value="e" autocomplete="off"><label class="btn btn-outline-primary" for="lvE">초등학교</label>
+              <input type="radio" class="btn-check" name="level" id="lvM" value="m" autocomplete="off"><label class="btn btn-outline-primary" for="lvM">중학교</label>
+              <input type="radio" class="btn-check" name="level" id="lvH" value="h" autocomplete="off"><label class="btn btn-outline-primary" for="lvH">고등학교</label>
+            </div>
+          </div>
+          <div class="col-sm-6">
             <label class="form-label" for="fGrade">학년 <span class="req">*</span></label>
-            <select class="form-select" id="fGrade" name="grade" required>
-              <option value="">학년을 골라 주세요</option>
-              <option>초4</option><option>초5</option><option>초6</option>
-              <option>중1</option><option>중2</option><option>중3</option>
-              <option>고1</option><option>고2</option><option>고3</option>
+            <select class="form-select" id="fGrade" name="grade" required disabled>
+              <option value="">학교급을 먼저 골라 주세요</option>
             </select>
           </div>
           <div class="col-sm-6">

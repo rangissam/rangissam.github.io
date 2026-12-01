@@ -6,6 +6,52 @@
   const GRADE_FROM = { e6: '초6' };
   const ORDER = ['use', 'code', 'cert', 'make'];
 
+  /* ---------- 학교급·학년과 들을 수 있는 반 ---------- */
+  const LV = { e: ['초4', '초5', '초6'], m: ['중1', '중2', '중3'], h: ['고1', '고2', '고3'] };
+  const PICK_LV = { e45: 'e', e6: 'e', m: 'm', h: 'h' };
+  const BASE = { 초: 0, 중: 6, 고: 9 };
+  /* 초4 → 4, 중1 → 7, 고3 → 12 */
+  const gNo = g => { const m = /^(초|중|고)([1-6])$/.exec(g || ''); return m ? BASE[m[1]] + +m[2] : 0; };
+  /* 반의 '대상' 글자(예: 초4~초6, 중고등, 초6·중고등, 중1~고3 (초6 가능))로 들을 수 있는 학년 범위를 정해요.
+     학년 글자가 없으면(예: 파이썬을 처음 배우는 학생) 모든 학년이 들을 수 있어요. */
+  function range(c) {
+    const read = t => {
+      t = String(t || ''); const n = [];
+      t.replace(/(초|중|고)\s*([1-6])/g, (m, a, b) => { n.push(BASE[a] + +b); return m; });
+      if (/초등/.test(t)) n.push(4, 6);
+      if (/중고/.test(t)) n.push(7, 12);
+      if (/중등|중학/.test(t)) n.push(7, 9);
+      if (/고등|고교/.test(t)) n.push(10, 12);
+      return n;
+    };
+    let n = read(c.who); if (!n.length) n = read(c.ab);
+    return n.length ? [Math.min(...n), Math.max(...n)] : [1, 12];
+  }
+  const canTake = (c, g) => { const r = range(c); return g >= r[0] && g <= r[1]; };
+  const levelNow = () => { const r = document.querySelector('input[name=level]:checked'); return r ? r.value : ''; };
+  /* 학년을 골랐으면 그 학년, 학교급만 골랐으면 그 학교급의 모든 학년 */
+  function gradesNow() {
+    const g = gNo($('#fGrade').value); if (g) return [g];
+    const lv = levelNow(); return lv ? LV[lv].map(gNo) : [];
+  }
+  function setLevel(lv, keep) {
+    const sl = $('#fGrade');
+    sl.innerHTML = '<option value="">' + (LV[lv] ? '학년을 골라 주세요' : '학교급을 먼저 골라 주세요') + '</option>' +
+      (LV[lv] || []).map(x => '<option' + (x === keep ? ' selected' : '') + '>' + x + '</option>').join('');
+    sl.disabled = !LV[lv];
+  }
+  /* 학년이 바뀌면 들을 수 없는 반은 고른 목록에서 빼요 */
+  function applyGrade() {
+    const gs = gradesNow();
+    if (gs.length) {
+      const out = [...sel].filter(id => S.CL[id] && !gs.some(g => canTake(S.CL[id], g)));
+      out.forEach(id => sel.delete(id));
+      if (out.length) toast('학년에 맞지 않는 반은 고른 목록에서 뺐어요: ' + out.map(id => S.CL[id].nm).join(', '));
+    }
+    renderList(); renderSum();
+  }
+  const val = id => { const e = $(id); return e ? e.value.trim() : ''; };
+
   /* 같은 달·같은 요일·겹치는 시간이면 겹침 */
   function clashM(a, b) {
     const A = S.CL[a], B = S.CL[b];
@@ -23,12 +69,16 @@
       (full ? '<span class="meta d-block text-danger fw-bold">정원이 찼어요. 대기 접수는 카카오톡으로 문의해 주세요.</span>' : '') + '</span></label>';
   }
   function renderList() {
-    const all = S.state.classes.map(c => S.CL[c.id]);
-    $('#classList').innerHTML = ORDER.map(g => {
-      const cs = all.filter(c => c.g === g);
+    const grade = $('#fGrade').value, g = gNo(grade);
+    if (!g) { $('#classList').innerHTML = '<p class="text-secondary mt-3 mb-0">' + (levelNow() ? '학년을 고르면' : '학교급과 학년을 고르면') + ' 들을 수 있는 반이 나와요.</p>'; return; }
+    const all = S.state.classes.map(c => S.CL[c.id]).filter(c => c && canTake(c, g));
+    const body = ORDER.map(k => {
+      const cs = all.filter(c => c.g === k);
       if (!cs.length) return '';
-      return '<p class="grp-h" style="--c:' + GC[g] + '"><i></i>' + GN2[g] + '</p>' + cs.map(itemHTML).join('');
+      return '<p class="grp-h" style="--c:' + GC[k] + '"><i></i>' + GN2[k] + '</p>' + cs.map(itemHTML).join('');
     }).join('');
+    $('#classList').innerHTML = '<p class="small text-secondary mt-2 mb-0">' + esc(grade) + ' 학생이 들을 수 있는 반만 보여 드려요.</p>' +
+      (body || '<p class="text-secondary mt-3 mb-0">이 학년이 들을 수 있는 반이 없어요. 카카오톡으로 문의해 주세요.</p>');
   }
   function renderSum() {
     const ids = [...sel].filter(id => S.CL[id]);
@@ -54,17 +104,18 @@
     e.preventDefault();
     const name = $('#fName').value.trim(), grade = $('#fGrade').value, phone = $('#fPhone').value.trim();
     if (!name) { showErr('학생 이름을 적어 주세요.'); $('#fName').focus(); return; }
+    if (!levelNow()) { showErr('학교급(초등학교·중학교·고등학교)을 골라 주세요.'); $('#lvE').focus(); return; }
     if (!grade) { showErr('학년을 골라 주세요.'); $('#fGrade').focus(); return; }
     if (!phoneOk(phone)) { showErr('보호자 연락처를 010-0000-0000 형태로 적어 주세요.'); $('#fPhone').focus(); return; }
-    const ids = [...sel].filter(id => S.CL[id] && !isFull(id));
+    const ids = [...sel].filter(id => S.CL[id] && !isFull(id) && canTake(S.CL[id], gNo(grade)));
     if (!ids.length) { showErr('듣고 싶은 반을 하나 이상 골라 주세요.'); $('#classList').scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
     if (!$('#fAgree').checked) { showErr('개인정보 수집·이용에 동의해 주세요.'); $('#fAgree').focus(); return; }
     showErr('');
     const pick = WS.ls.get('ws27-pick', null);
     const data = {
-      name, grade, school: $('#fSchool').value.trim(), guardian: $('#fGuardian').value.trim(), phone: fmtPhone(phone),
+      name, grade, school: val('#fSchool'), guardian: val('#fGuardian'), phone: fmtPhone(phone),
       ids, classes: ids.map(id => S.CL[id].nm + ' (' + S.CL[id].day + ' ' + S.CL[id].t + ')').join(', '),
-      pick: pick && pick.text ? pick.text : '', ask: $('#fMemo').value.trim(), agree: true, website: $('#fWebsite').value
+      pick: pick && pick.text ? pick.text : '', ask: val('#fMemo'), agree: true, website: val('#fWebsite')
     };
     const btn = $('#submitBtn');
     btn.disabled = true; btn.textContent = '접수하는 중…';
@@ -97,10 +148,14 @@
     const pick = WS.ls.get('ws27-pick', null);
     if (pick && pick.items && Date.now() - (pick.at || 0) < 1000 * 60 * 60 * 24 * 3) {
       pick.items.forEach(it => { it.ids.forEach(id => rec.add(id)); if (it.ids.length === 1 && !isFull(it.ids[0])) sel.add(it.ids[0]); });
-      if (GRADE_FROM[pick.grade]) $('#fGrade').value = GRADE_FROM[pick.grade];
+      const lv = PICK_LV[pick.grade];
+      if (lv) { $('#lv' + lv.toUpperCase()).checked = true; setLevel(lv, GRADE_FROM[pick.grade]); }
       $('#pickNote').innerHTML = '<div class="alert alert-info"><b>길찾기 추천:</b> ' + esc(pick.items.map(i => i.name).join(' + ')) + '<br><span class="small">추천 반에 표시를 해 두었어요. 1월반·2월반이나 요일이 나뉜 반은 원하는 쪽을 골라 주세요.</span></div>';
     }
-    renderList(); renderSum();
+    if (!$('#fGrade').options.length || $('#fGrade').disabled) setLevel(levelNow());
+    applyGrade();
+    $('#fLevel').addEventListener('change', e => { if (e.target.name === 'level') { setLevel(e.target.value); applyGrade(); } });
+    $('#fGrade').addEventListener('change', applyGrade);
     $('#classList').addEventListener('change', e => {
       const i = e.target.closest('input[type=checkbox]'); if (!i) return;
       if (i.checked) sel.add(i.value); else sel.delete(i.value);
