@@ -330,7 +330,7 @@
 
   /* ---------- 전체 시간표 ---------- */
   let FILTER = 'all', MON = '1';
-  const CHIPS = [['all', '전체'], ['use', '문서·발표'], ['code', '코딩'], ['cert', '자격증'], ['make', '만들기']];
+  const CHIPS = [['all', '전체'], ['use', '문서·발표'], ['code', '코딩'], ['cert', '자격증'], ['make', '코딩 활용']];
   /* 전체 시간표는 curriculum.html로 옮겼어요. 이 페이지에 시간표 칸이 있을 때만 그려요 */
   function tt() { if ($('#wk') && $('#dl') && $('#tbl')) WS.renderTT({ edit: false, filter: FILTER, mon: MON }); }
 

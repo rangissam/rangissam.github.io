@@ -99,7 +99,7 @@
   }
 
   /* ---------- 시간표 편집 ---------- */
-  const CHIPS = [['all', '전체'], ['use', '문서·발표'], ['code', '코딩'], ['cert', '자격증'], ['make', '만들기']];
+  const CHIPS = [['all', '전체'], ['use', '문서·발표'], ['code', '코딩'], ['cert', '자격증'], ['make', '코딩 활용']];
   function tt() { WS.renderTT({ edit: true, filter: FILTER, mon: MON }); }
   function saveStateUI() {
     const s = $('#saveState');

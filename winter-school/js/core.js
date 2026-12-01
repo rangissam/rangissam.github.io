@@ -23,10 +23,10 @@
   const LN = {
     doc: { n: '문서·발표선', c: LOGO.green, d: '학교 과제 → 문서 자격증' },
     code: { n: '코딩선', c: LOGO.navy, d: '블록 → 파이썬 → 코딩 자격증' },
-    make: { n: '만들기선', c: LOGO.pink, d: '중고등 · AI와 웹앱 만들기' }
+    make: { n: '코딩활용선', c: LOGO.pink, d: '중고등 · AI와 웹앱 만들기' }
   };
   const GC = { use: LOGO.green, code: LOGO.navy, cert: '#333333', make: LOGO.pink };
-  const GN2 = { use: '문서·발표', code: '코딩', cert: '자격증', make: '만들기' };
+  const GN2 = { use: '문서·발표', code: '코딩', cert: '자격증', make: '코딩 활용' };
   const TL = { jan: '1월반', feb: '2월반', both: '1~2월 연결' };
   const TM = { jan: [1], feb: [2], both: [1, 2] };
   const ST = {
