@@ -4,7 +4,7 @@
   --bs-font-sans-serif: -apple-system, BlinkMacSystemFont, 'Malgun Gothic', '맑은 고딕', 'Apple SD Gothic Neo', sans-serif;
   --bs-body-font-family: var(--bs-font-sans-serif);
   --logo-navy: #00009D; --logo-yellow: #FEC700; --logo-pink: #C81653; --logo-green: #7CAF11;
-  --soft: #f7f6f5; --line: #e6e2de; --ink: #333; --ink-3: #6c757d;
+  --soft: #f7f6f5; --line: #e6e2de; --ink: #333; --ink-3: #86685b; /* 연한 보조 글자: #8a5442와 같은 갈색 계열 */
 }
 body { word-break: keep-all; overflow-wrap: anywhere; overflow-x: clip; background: #fff; }
 h1, h2, h3, h4 { text-wrap: balance; }
@@ -280,8 +280,9 @@ dialog.app-dlg::backdrop { background: rgba(0,0,0,.45); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 /* 읽기 쉽게: 테마의 연한 회색 글자를 조금 진하게 */
-.text-secondary { color: #6f6a64 !important; }
-.btn-outline-secondary { --bs-btn-color: #6f6a64; }
+/* 보조 글자색: 주황(#e95420)과 같은 계열의 짙은 테라코타 갈색 (흰 바탕 대비 6.1:1) */
+.text-secondary { color: #8a5442 !important; }
+.btn-outline-secondary { --bs-btn-color: #8a5442; --bs-btn-border-color: #dcbfb1; --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #8a5442; --bs-btn-hover-border-color: #8a5442; --bs-btn-active-color: #fff; --bs-btn-active-bg: #74442f; --bs-btn-active-border-color: #74442f; }
 
 /* 교육비 */
 .fee { color: #5d220d; font-weight: 700; }
