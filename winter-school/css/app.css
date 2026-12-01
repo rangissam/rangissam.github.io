@@ -382,3 +382,25 @@ div.fee { margin-top: 2px; font-size: 14px; }
 
 /* 카카오톡 상담 버튼: 카카오 노란색 (주소가 카카오톡인 버튼에 자동 적용) */
 a.btn[href*="kakao.com"], .btn-kakao { --bs-btn-color: #191919; --bs-btn-bg: #FEE500; --bs-btn-border-color: #FEE500; --bs-btn-hover-color: #191919; --bs-btn-hover-bg: #F4DC00; --bs-btn-hover-border-color: #F4DC00; --bs-btn-active-color: #191919; --bs-btn-active-bg: #E6CF00; --bs-btn-active-border-color: #E6CF00; font-weight: 700; }
+
+/* ---------- 정규 시간 신청 ---------- */
+.reg-note { font-size: 14px; font-weight: 700; color: #6b3a00; background: #fff4e5; border: 1px solid #f3d9b5; border-radius: 10px; padding: 9px 12px; }
+.reg-note a { color: var(--bs-primary); }
+.reg-hint { font-size: 14px; color: var(--ink-3); }
+.rs { display: grid; gap: 8px; }
+.rs-row { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; align-items: center; }
+.rs-row > b { font-size: 17px; text-align: center; }
+.rs-cells { display: flex; flex-wrap: wrap; gap: 8px; }
+.rs-cell { position: relative; display: inline-flex; cursor: pointer; }
+.rs-cell input { position: absolute; opacity: 0; pointer-events: none; }
+.rs-cell > span { display: grid; min-width: 104px; border: 1px solid var(--line); border-radius: 10px; padding: 7px 12px; background: #fff; text-align: center; }
+.rs-cell b { font-size: 15px; }
+.rs-cell small { font-size: 12px; color: var(--ink-3); }
+.rs-cell:hover > span { border-color: #f6bba6; }
+.rs-cell.on > span { border: 2px solid var(--bs-primary); background: #fdf3ee; padding: 6px 11px; }
+.rs-cell input:focus-visible + span { outline: 3px solid #f6bba6; outline-offset: 2px; }
+.rs-cell.full { cursor: not-allowed; }
+.rs-cell.full > span { background: var(--soft); opacity: .6; text-decoration: line-through; }
+.rs-cell.full small { color: var(--bs-danger); text-decoration: none; font-weight: 700; }
+.rs-cell.view { cursor: default; }
+.rs-cell.view:hover > span { border-color: var(--line); }

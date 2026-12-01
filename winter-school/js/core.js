@@ -56,9 +56,25 @@
       CL[c.id] = Object.assign({}, c, { days, term, iso, day: dayLabel(days), t: c.s + '~' + c.e, d: iso.map(fmt), nm: c.n + (term === 'both' ? '' : ' (' + TM[term][0] + '월)'), cap: +c.cap || 0, fee: +c.fee || 0 });
     });
     S.CL = CL;
+    /* 정규 시간표 (윈터스쿨 시간이 안 맞는 학생용) — 저장된 값이 없으면 기본값 */
+    const R0 = state.regular || (window.WS_DEFAULT && window.WS_DEFAULT.regular) || {};
+    S.REG = {
+      courses: (Array.isArray(R0.courses) ? R0.courses : []).filter(c => c && c.id && c.n).map(c => ({ id: String(c.id), n: String(c.n), g: c.g || 'code', cnt: +c.cnt || 0, fee: +c.fee || 0, pick: !!c.pick })),
+      slots: (Array.isArray(R0.slots) ? R0.slots : []).filter(x => x && x.id && W[x.day] && /^\d{2}:\d{2}$/.test(x.s || '')).map(x => ({ id: String(x.id), day: +x.day, s: x.s, cap: +x.cap || 0 }))
+        .sort((a, b) => WORDER.indexOf(a.day) - WORDER.indexOf(b.day) || (a.s < b.s ? -1 : 1))
+    };
     return CL;
   }
   const CLx = id => S.CL[id];
+  /* 정규 시간: 접수 기록에는 시간 'R:아이디', 과정 'C:아이디'로 적어요 */
+  const hm = s => { const h = +s.slice(0, 2), m = s.slice(3); return (h < 12 ? '오전 ' : '오후 ') + (h > 12 ? h - 12 : h) + '시' + (m !== '00' ? ' ' + +m + '분' : ''); };
+  const regSlot = id => S.REG && S.REG.slots.find(x => x.id === id);
+  const regCourse = id => S.REG && S.REG.courses.find(x => x.id === id);
+  const regSlotTxt = x => x ? W[x.day] + ' ' + hm(x.s) : '';
+  const regLeft = id => { const x = regSlot(id); return x && x.cap ? Math.max(0, x.cap - ((S.counts || {})['R:' + id] || 0)) : null; };
+  const regFull = id => regLeft(id) === 0;
+  const regLabel = tok => { const t = String(tok || ''); if (t.slice(0, 2) === 'R:') { const x = regSlot(t.slice(2)); return x ? '정규 ' + regSlotTxt(x) : t; } if (t.slice(0, 2) === 'C:') { const c = regCourse(t.slice(2)); return c ? '정규 ' + c.n : t; } return t; };
+  const regFee = tok => { const t = String(tok || ''); if (t.slice(0, 2) !== 'C:') return 0; const c = regCourse(t.slice(2)); return c ? c.fee : 0; };
   const hr = id => (+S.CL[id].s.slice(0, 2)) + '시';
   const months = id => [...new Set(S.CL[id].iso.map(s => +s.slice(5, 7)))];
   const per = id => { const m = months(id); return m.length ? (m.length > 1 ? m[0] + '~' + m[m.length - 1] + '월' : m[0] + '월') : '날짜 없음'; };
@@ -180,6 +196,15 @@
       const st = ls.get(DK.state, null) || window.WS_DEFAULT;
       const cnt = demoCounts();
       if (d.website) return { ok: true, no: 'W27-0000' };
+      if (d.kind === 'regular') {
+        const st2 = ls.get(DK.state, null) || window.WS_DEFAULT, R = st2.regular || window.WS_DEFAULT.regular;
+        const full = (d.slots || []).filter(id => { const x = R.slots.find(y => y.id === id); return x && +x.cap && (cnt['R:' + id] || 0) >= +x.cap; });
+        if (full.length) return { ok: false, error: 'full', full };
+        const no = 'W27-' + pad(regs.length + 1).padStart(4, '0');
+        regs.push({ no, at: new Date().toISOString(), status: '접수됨', name: d.name, grade: d.grade, school: d.school, phone: d.phone, guardian: d.guardian, ids: (d.slots || []).map(x => 'R:' + x).concat((d.courses || []).map(x => 'C:' + x)), classes: d.label, pick: '', memoParent: d.ask || '', memo: '' });
+        ls.set(DK.regs, regs);
+        return { ok: true, no };
+      }
       const wait = (d.ids || []).filter(id => { const c = st.classes.find(x => x.id === id); return c && +c.cap && (cnt[id] || 0) >= +c.cap; });
       const okIds = (d.ids || []).filter(id => wait.indexOf(id) < 0);
       const lab = list => list.map(id => (d.labels || {})[id] || id).join(', ');
@@ -236,5 +261,5 @@
   }
   const copyText = async txt => { try { await navigator.clipboard.writeText(txt); return true; } catch (e) { return false; } };
 
-  window.WS = { CFG, DEMO, DEMO_PW, $, esc, W, WORDER, pad, toD, isoOf, addDay, wdOf, md, fmt, dayLabel, okIso, LOGO, LN, GC, GN2, TL, TM, ST, STATUS, S, derive, CLx, hr, months, per, perTxt, clash, freeAny, freeTxt, stDays, stW, inM, termCnt, CERT_CNT, isCert, cntOf, gNo, gradeRange, canTake, pairOf, won, showFee, feeTxt, left, isFull, tagHTML, hlHTML, noteHTML, seatHTML, slotHTML, renderTT, call, loadPublic, validState, toast, navToggle, demoBanner, copyText, ls };
+  window.WS = { CFG, DEMO, DEMO_PW, $, esc, W, WORDER, pad, toD, isoOf, addDay, wdOf, md, fmt, dayLabel, okIso, LOGO, LN, GC, GN2, TL, TM, ST, STATUS, S, derive, CLx, hr, months, per, perTxt, clash, freeAny, freeTxt, stDays, stW, inM, termCnt, hm, regSlot, regCourse, regSlotTxt, regLeft, regFull, regLabel, regFee, CERT_CNT, isCert, cntOf, gNo, gradeRange, canTake, pairOf, won, showFee, feeTxt, left, isFull, tagHTML, hlHTML, noteHTML, seatHTML, slotHTML, renderTT, call, loadPublic, validState, toast, navToggle, demoBanner, copyText, ls };
 })();

@@ -1,7 +1,7 @@
 /* 관리자 페이지 — 접수 현황, 시간표 편집 */
 (function () {
   const { $, esc, S, W, WORDER, pad, addDay, wdOf, okIso, fmt, md, GC, GN2, TL, TM, STATUS, toast, won } = WS;
-  const feeOf = r => (r.ids || []).reduce((a, id) => a + (S.CL[id] ? S.CL[id].fee : 0), 0);
+  const feeOf = r => (r.ids || []).reduce((a, id) => a + (S.CL[id] ? S.CL[id].fee : WS.regFee(id)), 0);
   const PWK = 'ws27-admin-pw', DK = 'ws27-admin-draft';
   let PW = '';
   let ROWS = [];
@@ -32,11 +32,12 @@
     else if (dr) WS.ls.set(DK, null);
     FIRST = !S.fromServer && !dirty;
     if (FIRST) dirty = true;
+    if (!STATE.regular) { STATE.regular = JSON.parse(JSON.stringify((window.WS_DEFAULT && window.WS_DEFAULT.regular) || { courses: [], slots: [] })); if (!dirty) { dirty = true; WS.ls.set(DK, { base: BASE, state: STATE }); } }
     WS.derive(STATE);
     $('#showFee').checked = STATE.showFee !== false;
     await loadRegs();
     fillClassFilter();
-    tt(); saveStateUI();
+    tt(); drawReg(); saveStateUI();
   }
   async function loadRegs() {
     const r = await WS.call({ action: 'list', pw: PW });
@@ -52,13 +53,14 @@
 
   /* ---------- 접수 현황 ---------- */
   function fillClassFilter() {
-    $('#fCls').innerHTML = '<option value="">모든 반</option>' + S.state.classes.map(c => '<option value="' + esc(c.id) + '">' + esc(S.CL[c.id].nm) + '</option>').join('');
+    $('#fCls').innerHTML = '<option value="">모든 반</option>' + S.state.classes.map(c => '<option value="' + esc(c.id) + '">' + esc(S.CL[c.id].nm) + '</option>').join('') +
+      (S.REG && S.REG.slots.length ? '<option value="@reg">정규 시간 신청 전체</option>' + S.REG.slots.map(x => '<option value="R:' + esc(x.id) + '">정규 ' + esc(WS.regSlotTxt(x)) + '</option>').join('') : '');
     $('#fSt').innerHTML = '<option value="">모든 상태</option>' + STATUS.map(s => '<option>' + s + '</option>').join('');
   }
   const stBadge = s => ({ '접수됨': 'text-bg-primary', '상담 완료': 'text-bg-info', '등록 확정': 'text-bg-success', '대기': 'text-bg-warning', '취소': 'text-bg-secondary' })[s] || 'text-bg-light';
   function filtered() {
     const q = $('#q').value.trim().toLowerCase(), fc = $('#fCls').value, fs = $('#fSt').value;
-    return ROWS.filter(r => (!fc || (r.ids || []).indexOf(fc) >= 0) && (!fs || r.status === fs) &&
+    return ROWS.filter(r => (!fc || (fc === '@reg' ? (r.ids || []).some(id => id.slice(0, 2) === 'R:') : (r.ids || []).indexOf(fc) >= 0)) && (!fs || r.status === fs) &&
       (!q || [r.no, r.name, r.phone, r.school, r.guardian, r.classes].join(' ').toLowerCase().indexOf(q) >= 0));
   }
   function when(iso) { if (!iso) return ''; const d = new Date(iso); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
@@ -70,11 +72,15 @@
       const pct = k.cap ? Math.min(100, Math.round(n / k.cap * 100)) : 0;
       return '<div class="stat-card"><b><span class="nmb" style="--c:' + (GC[k.g] || GC.use) + '"><i></i>' + esc(k.nm) + '</span></b><span class="num">' + n + '</span><span class="text-secondary small">' + (k.cap ? ' / 정원 ' + k.cap + '명' : '명') + ' · 확정 ' + ok + (wt ? ' · <b class="text-warning-emphasis">대기 ' + wt + '</b>' : '') + '</span>' +
         (k.cap ? '<div class="progress mt-1" role="progressbar" aria-label="정원 대비" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100" style="height:6px"><div class="progress-bar' + (n >= k.cap ? ' bg-danger' : '') + '" style="width:' + pct + '%"></div></div>' : '') + '</div>';
-    }).join('');
+    }).join('') + (S.REG ? S.REG.slots.map(x => {
+      const n = S.counts['R:' + x.id] || 0, pct = x.cap ? Math.min(100, Math.round(n / x.cap * 100)) : 0;
+      return '<div class="stat-card"><b><span class="nmb" style="--c:#8a5442"><i></i>정규 ' + esc(WS.regSlotTxt(x)) + '</span></b><span class="num">' + n + '</span><span class="text-secondary small">' + (x.cap ? ' / 정원 ' + x.cap + '명' : '명') + '</span>' +
+        (x.cap ? '<div class="progress mt-1" style="height:6px"><div class="progress-bar' + (n >= x.cap ? ' bg-danger' : '') + '" style="width:' + pct + '%"></div></div>' : '') + '</div>';
+    }).join('') : '');
     const list = filtered();
     $('#regCount').textContent = list.length === ROWS.length ? '접수 ' + ROWS.length + '건' : '조건에 맞는 접수 ' + list.length + '건 / 전체 ' + ROWS.length + '건';
     $('#regBody').innerHTML = list.map(r => {
-      const cls = (r.ids || []).map(id => S.CL[id] ? '<span class="badge text-bg-light border me-1 mb-1">' + esc(S.CL[id].nm) + '</span>' : '<span class="badge text-bg-light border me-1 mb-1">' + esc(id) + '</span>').join('');
+      const cls = (r.ids || []).map(id => S.CL[id] ? '<span class="badge text-bg-light border me-1 mb-1">' + esc(S.CL[id].nm) + '</span>' : '<span class="badge text-bg-light border me-1 mb-1">' + esc(WS.regLabel(id)) + '</span>').join('');
       return '<tr class="' + (r.status === '취소' ? 'st-cancel' : '') + '" data-no="' + esc(r.no) + '"><td class="text-nowrap"><b>' + esc(r.no) + '</b><br><small class="text-secondary">' + esc(when(r.at)) + '</small></td>' +
         '<td><b>' + esc(r.name) + '</b> <span class="text-secondary">' + esc(r.grade) + '</span>' + (r.school ? '<br><small class="text-secondary">' + esc(r.school) + '</small>' : '') + '</td>' +
         '<td class="text-nowrap"><a href="tel:' + esc(String(r.phone || '').replace(/[^0-9]/g, '')) + '">' + esc(r.phone) + '</a>' + (r.guardian ? '<br><small class="text-secondary">' + esc(r.guardian) + '</small>' : '') + '</td>' +
@@ -95,7 +101,7 @@
   function tsv() {
     const head = ['접수번호', '접수일시', '상태', '학생 이름', '학년', '학교', '보호자 연락처', '보호자 성함', '희망 반', '교육비 합계', '문의 사항', '관리자 메모'];
     const clean = v => String(v == null ? '' : v).replace(/[\t\r\n]+/g, ' ');
-    return [head.join('\t')].concat(filtered().map(r => [r.no, when(r.at), r.status, r.name, r.grade, r.school, r.phone, r.guardian, (r.ids || []).map(id => S.CL[id] ? S.CL[id].nm : id).join(', '), feeOf(r), r.memoParent, r.memo].map(clean).join('\t'))).join('\n');
+    return [head.join('\t')].concat(filtered().map(r => [r.no, when(r.at), r.status, r.name, r.grade, r.school, r.phone, r.guardian, (r.ids || []).map(id => S.CL[id] ? S.CL[id].nm : WS.regLabel(id)).join(', '), feeOf(r), r.memoParent, r.memo].map(clean).join('\t'))).join('\n');
   }
 
   /* ---------- 시간표 편집 ---------- */
@@ -107,7 +113,32 @@
     $('#saveBtn').disabled = !dirty || saving;
   }
   function markDirty() { dirty = true; WS.ls.set(DK, { base: BASE, state: STATE }); saveStateUI(); }
-  function rebuild() { WS.derive(STATE); tt(); fillClassFilter(); renderRegs(); }
+  function rebuild() { WS.derive(STATE); tt(); fillClassFilter(); renderRegs(); drawReg(); }
+
+  /* ---------- 정규 시간표 편집 ---------- */
+  const DAYS = [1, 2, 3, 4, 5, 6, 0];
+  function drawReg() {
+    if (!STATE || !STATE.regular) return;
+    const R = STATE.regular;
+    $('#rcBody').innerHTML = R.courses.map((c, i) => '<tr data-i="' + i + '"><td><input class="form-control form-control-sm" data-rc="n" value="' + esc(c.n) + '" maxlength="30"></td>' +
+      '<td><input class="form-control form-control-sm" type="number" min="0" max="99" data-rc="cnt" value="' + (+c.cnt || '') + '"></td>' +
+      '<td><input class="form-control form-control-sm" type="number" min="0" step="500" data-rc="fee" value="' + (+c.fee || '') + '"></td>' +
+      '<td><label class="form-check mb-0"><input class="form-check-input" type="checkbox" data-rc="pick"' + (c.pick ? ' checked' : '') + '> <span class="small">파워포인트·한글·엑셀</span></label></td>' +
+      '<td><button class="btn btn-link btn-sm text-danger p-0" type="button" data-act="rcDel" data-i="' + i + '">삭제</button></td></tr>').join('') || '<tr><td colspan="5" class="text-secondary">과정이 없어요.</td></tr>';
+    $('#rsBody').innerHTML = R.slots.map((x, i) => { const n = S.counts['R:' + x.id] || 0; return '<tr data-i="' + i + '"><td><select class="form-select form-select-sm" data-rs="day">' + DAYS.map(d => '<option value="' + d + '"' + (+x.day === d ? ' selected' : '') + '>' + W[d] + '요일</option>').join('') + '</select></td>' +
+      '<td><input class="form-control form-control-sm" type="time" step="600" data-rs="s" value="' + esc(x.s) + '"></td>' +
+      '<td><input class="form-control form-control-sm" type="number" min="0" max="99" data-rs="cap" value="' + (+x.cap || '') + '"></td>' +
+      '<td>' + n + '명' + (x.cap && n >= x.cap ? ' <span class="badge text-bg-danger">마감</span>' : '') + '</td>' +
+      '<td><button class="btn btn-link btn-sm text-danger p-0" type="button" data-act="rsDel" data-i="' + i + '">삭제</button></td></tr>'; }).join('') || '<tr><td colspan="5" class="text-secondary">수업 시간이 없어요.</td></tr>';
+  }
+  $('#regEdit').addEventListener('change', e => {
+    const t = e.target, tr = t.closest('tr'); if (!tr || !STATE.regular) return;
+    const i = +tr.dataset.i;
+    if (t.dataset.rc) { const c = STATE.regular.courses[i]; if (!c) return; c[t.dataset.rc] = t.dataset.rc === 'pick' ? t.checked : t.dataset.rc === 'n' ? t.value.trim() : Math.max(0, parseInt(t.value, 10) || 0); }
+    else if (t.dataset.rs) { const x = STATE.regular.slots[i]; if (!x) return; x[t.dataset.rs] = t.dataset.rs === 's' ? t.value : Math.max(0, parseInt(t.value, 10) || 0); }
+    else return;
+    markDirty(); WS.derive(STATE); fillClassFilter(); renderRegs(); drawReg();
+  });
   async function saveSchedule() {
     if (!dirty || saving) return;
     saving = true; saveStateUI();
@@ -270,6 +301,12 @@
     if (act === 'add') { openEditor(null); return; }
     if (act === 'hol') { HC = JSON.parse(JSON.stringify(STATE.holidays)); $('#hErr').textContent = ''; drawHol(); hdlg.showModal(); return; }
     if (act === 'save') { saveSchedule(); return; }
+    if (act === 'rcAdd') { STATE.regular.courses.push({ id: 'c' + Date.now().toString(36), n: '새 과정', g: 'code', cnt: 4, fee: 0 }); markDirty(); rebuild(); return; }
+    if (act === 'rsAdd') { STATE.regular.slots.push({ id: 's' + Date.now().toString(36), day: 1, s: '16:00', cap: 6 }); markDirty(); rebuild(); return; }
+    if (act === 'rcDel' || act === 'rsDel') {
+      if (t.dataset.arm !== '1') { t.dataset.arm = '1'; t.textContent = '정말?'; setTimeout(() => { if (t.isConnected) { t.dataset.arm = ''; t.textContent = '삭제'; } }, 4000); return; }
+      STATE.regular[act === 'rcDel' ? 'courses' : 'slots'].splice(+t.dataset.i, 1); markDirty(); rebuild(); toast('지웠어요. 저장을 눌러야 반영돼요.'); return;
+    }
     if (t.hasAttribute('data-more')) { const no = t.closest('tr').dataset.no, d = document.querySelector('[data-detail="' + CSS.escape(no) + '"]'); d.hidden = !d.hidden; t.textContent = d.hidden ? '자세히' : '접기'; return; }
     if (t.hasAttribute('data-del')) {
       const no = t.closest('tr').dataset.no;

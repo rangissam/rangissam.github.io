@@ -34,6 +34,81 @@
   }
   const val = id => { const e = $(id); return e ? e.value.trim() : ''; };
 
+  /* ---------- 정규 시간 신청 (윈터스쿨 시간이 안 맞을 때) ---------- */
+  let MODE = 'winter', rEtcVal = '';
+  const rC = new Set(), rS = new Set(), rT = new Set();
+  function regHTML() {
+    const R = S.REG || { courses: [], slots: [] }, TP = (window.WS_COURSES && window.WS_COURSES.TOOL_PICK) || ['파워포인트', '한글', '엑셀'];
+    const course = c => '<label class="cls-item' + (rC.has(c.id) ? ' on' : '') + '" style="--c:' + (GC[c.g] || GC.use) + '"><input class="form-check-input" type="checkbox" data-rc value="' + esc(c.id) + '"' + (rC.has(c.id) ? ' checked' : '') + '>' +
+      '<span><b>' + esc(c.n) + '</b><span class="meta d-block mt-1">' + (c.cnt ? c.cnt + '회' : '') + (c.fee && showFee() ? ' · <span class="fee">' + won(c.fee) + '</span>' : '') + '</span></span></label>';
+    const tool = R.courses.some(c => c.pick && rC.has(c.id)) ? '<div class="cert-box mt-2"><p class="fw-bold mb-1">배울 프로그램 <span class="req">*</span></p><p class="small text-secondary mb-2">수행평가 대비는 파워포인트, 한글, 엑셀 중에서 골라 배워요.</p><div class="cert-picks">' +
+      TP.map((x, i) => '<div class="form-check"><input class="form-check-input" type="checkbox" data-rt id="rt' + i + '" value="' + esc(x) + '"' + (rT.has(x) ? ' checked' : '') + '><label class="form-check-label" for="rt' + i + '">' + esc(x) + '</label></div>').join('') + '</div></div>' : '';
+    const days = WS.WORDER.filter(d => R.slots.some(x => x.day === d));
+    const slots = days.map(d => '<div class="rs-row"><b>' + WS.W[d] + '</b><div class="rs-cells">' + R.slots.filter(x => x.day === d).map(x => {
+      const full = WS.regFull(x.id), l = WS.regLeft(x.id), on = rS.has(x.id);
+      return '<label class="rs-cell' + (full ? ' full' : '') + (on ? ' on' : '') + '"><input type="checkbox" data-rs value="' + esc(x.id) + '"' + (on ? ' checked' : '') + (full ? ' disabled' : '') + '><span><b>' + esc(WS.hm(x.s)) + '</b><small>' + (full ? '마감' : l == null ? '' : '잔여 ' + l + '석') + '</small></span></label>';
+    }).join('') + '</div></div>').join('');
+    return '<p class="grp-h mt-3" style="--c:#333"><i></i>원하는 과정</p>' + (R.courses.length ? R.courses.map(course).join('') : '<p class="text-secondary">지금 신청할 수 있는 정규 과정이 없어요.</p>') + tool +
+      '<p class="grp-h mt-3" style="--c:#333"><i></i>수업 가능한 시간</p><p class="small text-secondary mb-2">가능한 요일·시간을 골라 주세요. 주 1회면 한 칸, 주 2회면 두 칸을 고르시면 돼요. 인원이 찬 시간은 고를 수 없어요.</p>' +
+      '<div class="rs">' + (slots || '<p class="text-secondary">지금 열려 있는 정규 시간이 없어요. 카카오톡으로 문의해 주세요.</p>') + '</div>' +
+      '<label class="form-label small mt-3 mb-1" for="rEtc">다른 가능한 시간 <span class="text-secondary">(선택)</span></label><input class="form-control" id="rEtc" maxlength="100" placeholder="예: 목요일 4시도 괜찮아요" value="' + esc(rEtcVal) + '">';
+  }
+  function renderReg() { if (S.state) $('#regPanel').innerHTML = regHTML(); }
+  function setMode(m) {
+    MODE = m === 'regular' ? 'regular' : 'winter';
+    $('#mdW').checked = MODE === 'winter'; $('#mdR').checked = MODE === 'regular';
+    $('#classList').hidden = MODE !== 'winter'; $('#winHint').hidden = MODE !== 'winter'; $('#regPanel').hidden = MODE !== 'regular';
+    if (MODE === 'regular') renderReg();
+    renderSum();
+  }
+  const regCourses = () => (S.REG ? S.REG.courses : []).filter(c => rC.has(c.id));
+  const regSlots = () => (S.REG ? S.REG.slots : []).filter(x => rS.has(x.id));
+  const regTool = () => ((window.WS_COURSES && window.WS_COURSES.TOOL_PICK) || ['파워포인트', '한글', '엑셀']).filter(x => rT.has(x)).join(', ');
+  function regSumHTML() {
+    const cs = regCourses(), xs = regSlots();
+    if (!cs.length && !xs.length) return '<p class="text-secondary small mb-0">원하는 과정과 수업 가능한 시간을 골라 주세요.</p>';
+    let h = '<ul class="list-unstyled mb-0 small">' + cs.map(c => '<li class="mb-2"><b>정규 ' + esc(c.n) + '</b><br><span class="text-secondary">' + (c.cnt ? c.cnt + '회' : '') + (c.pick && rT.size ? ' · ' + esc(regTool()) : '') + '</span>' + (c.fee && showFee() ? '<br><span class="fee">' + won(c.fee) + '</span>' : '') + '</li>').join('') + '</ul>';
+    if (xs.length) h += '<p class="small mb-0"><b>수업 시간</b> ' + esc(xs.map(WS.regSlotTxt).join(', ')) + '</p>';
+    if (showFee() && cs.some(c => c.fee)) h += '<div class="fee-total">교육비 합계 <b>' + won(cs.reduce((a, c) => a + c.fee, 0)) + '</b></div>';
+    return h;
+  }
+  async function submitRegular(base) {
+    const cs = regCourses(), xs = regSlots(), tool = regTool();
+    if (!cs.length) { showErr('원하는 과정을 하나 이상 골라 주세요.'); $('#regPanel').scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    if (cs.some(c => c.pick) && !tool) { showErr('수행평가 대비에서 배울 프로그램(파워포인트·한글·엑셀)을 골라 주세요.'); $('#regPanel').scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    if (!xs.length) { showErr('수업 가능한 시간을 하나 이상 골라 주세요.'); document.querySelector('#regPanel .rs').scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    if (!$('#fAgree').checked) { showErr('개인정보 수집·이용에 동의해 주세요.'); $('#fAgree').focus(); return; }
+    showErr('');
+    const etc = val('#rEtc');
+    const label = '[정규 시간 신청] ' + cs.map(c => c.n + (c.cnt ? '(' + c.cnt + '회)' : '') + (c.pick && tool ? ' [배울 프로그램: ' + tool + ']' : '')).join(', ') + ' / 수업 시간: ' + xs.map(WS.regSlotTxt).join(', ') + (etc ? ' / 다른 가능 시간: ' + etc : '');
+    const data = { kind: 'regular', name: base.name, grade: base.grade, school: val('#fSchool'), guardian: val('#fGuardian'), phone: fmtPhone(base.phone), courses: cs.map(c => c.id), slots: xs.map(x => x.id), tool, label, ask: val('#fMemo'), agree: true, website: val('#fWebsite') };
+    const btn = $('#submitBtn');
+    btn.disabled = true; btn.textContent = '접수하는 중…';
+    try {
+      const r = await WS.call({ action: 'apply', data });
+      if (r && r.ok) {
+        $('#applyForm').hidden = true; $('#pickNote').innerHTML = '';
+        $('#doneNo').textContent = r.no || '';
+        $('#doneSum').innerHTML = '<ul class="list-group"><li class="list-group-item"><b>학생</b> ' + esc(base.name) + ' (' + esc(base.grade) + ')</li>' +
+          cs.map(c => '<li class="list-group-item">정규 ' + esc(c.n) + (c.cnt ? ' <span class="text-secondary small">' + c.cnt + '회</span>' : '') + (c.pick && tool ? '<br><small class="fw-bold">배울 프로그램: ' + esc(tool) + '</small>' : '') + '</li>').join('') +
+          '<li class="list-group-item"><b>수업 시간</b> ' + esc(xs.map(WS.regSlotTxt).join(', ')) + (etc ? '<br><small class="text-secondary">다른 가능 시간: ' + esc(etc) + '</small>' : '') + '</li></ul>' +
+          '<div class="alert alert-info mt-3 mb-0">정규 시간 신청이에요. 확인 후 수업 시작 날짜를 연락드리겠습니다.</div>';
+        $('#doneCard').hidden = false;
+        $('#doneCard').scrollIntoView({ block: 'start', behavior: 'smooth' });
+        return;
+      }
+      if (r && r.error === 'full') {
+        const r2 = await WS.call(null); S.counts = (r2 && r2.counts) || S.counts;
+        (r.full || []).forEach(id => rS.delete(id));
+        renderReg(); renderSum();
+        showErr('그사이 인원이 찬 시간이 있어요: ' + (r.full || []).map(id => WS.regSlotTxt(WS.regSlot(id))).join(', ') + '. 다른 시간을 골라 주세요.');
+      } else showErr('접수하지 못했어요. 잠시 뒤 다시 눌러 주시거나 카카오톡으로 문의해 주세요.');
+    } catch (err) {
+      showErr('인터넷 연결이 불안정해 접수하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+    }
+    btn.disabled = false; btn.textContent = '접수하기';
+  }
+
   /* ---------- 수행평가 대비반: 배울 프로그램 (꼭 골라야 해요) ---------- */
   const TOOL_PICK = (window.WS_COURSES && window.WS_COURSES.TOOL_PICK) || ['파워포인트', '한글', '엑셀'];
   const TOOL_FROM = { ppt: '파워포인트', hwp: '한글', xls: '엑셀' };
@@ -57,7 +132,7 @@
   }
   function syncTool() {
     const b = toolBox();
-    b.hidden = !useIds([...sel]).length;
+    b.hidden = MODE !== 'winter' || !useIds([...sel]).length;
     b.querySelectorAll('input[type=checkbox]').forEach(i => { i.checked = toolSel.has(i.value); });
   }
   const toolText = () => TOOL_PICK.filter(x => toolSel.has(x)).join(', ');
@@ -85,7 +160,7 @@
   }
   const certIds = ids => ids.filter(id => WS.isCert(id));
   function syncCert() {
-    const b = certBox(), on = certIds([...sel]).length > 0;
+    const b = certBox(), on = MODE === 'winter' && certIds([...sel]).length > 0;
     b.hidden = !on;
     b.querySelectorAll('input[type=checkbox]').forEach(i => { i.checked = certSel.has(i.value); });
     $('#certEtc').hidden = !certSel.has('기타');
@@ -118,9 +193,11 @@
       return '<p class="grp-h" style="--c:' + GC[k] + '"><i></i>' + GN2[k] + '</p>' + cs.map(itemHTML).join('');
     }).join('');
     $('#classList').innerHTML = '<p class="small text-secondary mt-2 mb-0">' + esc(grade) + ' 학생이 들을 수 있는 반만 보여 드려요.</p>' +
-      (body || '<p class="text-secondary mt-3 mb-0">이 학년이 들을 수 있는 반이 없어요. 카카오톡으로 문의해 주세요.</p>');
+      (body || '<p class="text-secondary mt-3 mb-0">이 학년이 들을 수 있는 반이 없어요. 카카오톡으로 문의해 주세요.</p>') +
+      '<p class="reg-hint mt-3 mb-0">맞는 시간이 없나요? <button type="button" class="btn btn-link p-0 align-baseline" data-go-reg>정규 시간으로 신청하기</button></p>';
   }
   function renderSum() {
+    if (MODE === 'regular') { $('#sumList').innerHTML = regSumHTML(); $('#sumWarn').innerHTML = ''; syncTool(); syncCert(); return; }
     const ids = [...sel].filter(id => S.CL[id]);
     $('#sumList').innerHTML = ids.length ? '<ul class="list-unstyled mb-0 small">' + ids.map(id => { const c = S.CL[id]; return '<li class="mb-2"><b>' + esc(c.nm) + '</b>' + (isFull(id) ? ' <span class="badge text-bg-warning">대기 접수</span>' : '') + '<br><span class="text-secondary">' + esc(c.day) + ' ' + esc(c.t) + ' · ' + WS.cntOf(id) + '</span>' + (feeTxt(id) ? '<br><span class="fee">' + feeTxt(id) + '</span>' : '') + '</li>'; }).join('') + '</ul>' : '<p class="text-secondary small mb-0">아직 고른 반이 없어요.</p>';
     const waits = ids.filter(id => isFull(id)), regs = ids.filter(id => !isFull(id));
@@ -151,6 +228,7 @@
     if (!grade) { showErr('학년을 골라 주세요.'); $('#fGrade').focus(); return; }
     if (!val('#fSchool')) { showErr('학교 이름을 적어 주세요.'); $('#fSchool').focus(); return; }
     if (!phoneOk(phone)) { showErr('보호자 연락처를 010-0000-0000 형태로 적어 주세요.'); $('#fPhone').focus(); return; }
+    if (MODE === 'regular') return submitRegular({ name, grade, phone });
     const ids = [...sel].filter(id => S.CL[id] && canTake(S.CL[id], gNo(grade)));
     if (!ids.length) { showErr('듣고 싶은 반을 하나 이상 골라 주세요.'); $('#classList').scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
     const tool = toolText();
@@ -220,6 +298,16 @@
       i.closest('.cls-item').classList.toggle('on', i.checked);
       renderSum();
     });
+    $('#modeSw').addEventListener('change', e => { if (e.target.name === 'mode') setMode(e.target.value); });
+    document.addEventListener('click', e => { if (e.target.closest('[data-go-reg]')) { setMode('regular'); $('#modeSw').scrollIntoView({ block: 'start', behavior: 'smooth' }); } });
+    $('#regPanel').addEventListener('change', e => {
+      const i = e.target;
+      if (i.matches('[data-rc]')) { if (i.checked) rC.add(i.value); else rC.delete(i.value); renderReg(); renderSum(); }
+      else if (i.matches('[data-rt]')) { if (i.checked) rT.add(i.value); else rT.delete(i.value); renderSum(); }
+      else if (i.matches('[data-rs]')) { if (i.checked) rS.add(i.value); else rS.delete(i.value); renderReg(); renderSum(); }
+    });
+    $('#regPanel').addEventListener('input', e => { if (e.target.id === 'rEtc') rEtcVal = e.target.value; });
+    if (new URLSearchParams(location.search).get('mode') === 'regular') setMode('regular');
     $('#fPhone').addEventListener('blur', e => { if (e.target.value) e.target.value = fmtPhone(e.target.value); });
     $('#applyForm').addEventListener('submit', submit);
   }

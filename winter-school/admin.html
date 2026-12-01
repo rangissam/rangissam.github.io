@@ -93,6 +93,20 @@
         <p class="small text-secondary" id="holNote"></p>
         <div class="table-responsive"><table class="table stack align-top" id="tbl"><thead><tr><th>반</th><th>기간</th><th>대상</th><th>요일·시간</th><th>횟수</th><th>수업 날짜</th></tr></thead><tbody></tbody></table></div>
       </div>
+
+      <!-- 정규 시간표 -->
+      <div class="panel mt-4" id="regEdit">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+          <div><h2 class="h4 fw-bold mb-1">정규 시간표</h2><p class="text-secondary small mb-0">윈터스쿨 시간이 안 맞는 학생이 접수할 때 고르는 과정과 수업 시간이에요. 시간마다 정원이 차면 학부모 화면에서 자동으로 막혀요. 고친 뒤 저장을 눌러야 반영돼요.</p></div>
+          <button class="btn btn-sm btn-primary" type="button" data-act="save">저장</button>
+        </div>
+        <h3 class="h6 fw-bold mt-3 mb-1">과정</h3>
+        <div class="table-responsive"><table class="table table-sm align-middle mb-1"><thead><tr><th>과정 이름</th><th style="width:100px">횟수</th><th style="width:150px">교육비(원)</th><th style="width:150px">프로그램 선택</th><th style="width:70px"></th></tr></thead><tbody id="rcBody"></tbody></table></div>
+        <button class="btn btn-sm btn-outline-dark" type="button" data-act="rcAdd">과정 추가</button>
+        <h3 class="h6 fw-bold mt-4 mb-1">수업 가능한 시간</h3>
+        <div class="table-responsive"><table class="table table-sm align-middle mb-1"><thead><tr><th style="width:110px">요일</th><th style="width:150px">시작 시간</th><th style="width:100px">정원</th><th>신청 (취소·대기 제외)</th><th style="width:70px"></th></tr></thead><tbody id="rsBody"></tbody></table></div>
+        <button class="btn btn-sm btn-outline-dark" type="button" data-act="rsAdd">시간 추가</button>
+      </div>
     </div>
   </section>
 </main>

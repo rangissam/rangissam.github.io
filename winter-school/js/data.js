@@ -350,5 +350,22 @@ window.WS_DEFAULT = {
    "l": "휴강"
   }
  ],
- "showFee": true
+ "showFee": true,
+ "regular": {
+  "courses": [
+   { "id": "ruse", "n": "수행평가 대비", "g": "use", "cnt": 6, "fee": 165000, "pick": true },
+   { "id": "rblk", "n": "블록코딩", "g": "code", "cnt": 4, "fee": 110000 },
+   { "id": "rpy", "n": "파이썬 코딩", "g": "code", "cnt": 7, "fee": 192500 }
+  ],
+  "slots": [
+   { "id": "s1", "day": 1, "s": "16:00", "cap": 6 },
+   { "id": "s2", "day": 1, "s": "18:00", "cap": 6 },
+   { "id": "s3", "day": 2, "s": "16:00", "cap": 6 },
+   { "id": "s4", "day": 2, "s": "18:00", "cap": 6 },
+   { "id": "s5", "day": 3, "s": "15:00", "cap": 6 },
+   { "id": "s6", "day": 3, "s": "17:00", "cap": 6 },
+   { "id": "s7", "day": 4, "s": "18:00", "cap": 6 },
+   { "id": "s8", "day": 5, "s": "16:00", "cap": 6 }
+  ]
+ }
 };

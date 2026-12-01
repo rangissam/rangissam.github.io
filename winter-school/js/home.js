@@ -23,6 +23,7 @@
     $('#finderResult').innerHTML = '<div class="hf-res"><h3>' + esc(title) + '</h3><p class="mb-2">' + esc(LN[lv] + ' · ' + (ex === 'new' ? '처음 배워요' : '배운 경험이 있어요')) + '. ' + esc(stage) + '</p>' +
       (note ? '<p class="cnote">' + esc(note) + '</p>' : '') +
       (body || '<p class="text-secondary">' + (ready ? '조건에 맞는 반이 없어요. 카카오톡으로 상담해 주시면 맞는 반을 안내해 드릴게요.' : '반 정보를 불러오지 못했어요. 전체 커리큘럼에서 확인해 주세요.') + '</p>') +
+      '<p class="reg-note mt-3 mb-0">윈터스쿨 시간표에 맞는 시간이 없을 때에는 정규 시간표에서 가능한 시간을 선택할 수 있습니다. <a href="apply.html?mode=regular">정규 시간으로 신청하기 →</a></p>' +
       '<div class="d-flex flex-wrap gap-2 mt-3"><a class="btn btn-primary" href="apply.html">수강 신청하기</a><a class="btn btn-outline-secondary" href="' + link + '">커리큘럼·시간표 자세히 보기</a><a class="btn btn-outline-secondary" href="' + KAKAO + '" target="_blank" rel="noopener">카카오톡 상담</a></div></div>';
     $('#finderResult').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
