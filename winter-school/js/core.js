@@ -50,9 +50,10 @@
     Object.keys(ST).forEach(k => { if (k !== 'start') ST[k].cls = state.classes.filter(c => c.st === k).map(c => c.id); });
     const CL = {};
     state.classes.forEach(c => {
-      const iso = c.d.filter(x => !H.has(x)).sort();
+      const days = Array.isArray(c.days) ? c.days : [];
+      const iso = (Array.isArray(c.d) ? c.d : []).filter(x => okIso(x) && !H.has(x)).sort();
       const term = TM[c.term] ? c.term : 'jan';
-      CL[c.id] = Object.assign({}, c, { term, iso, day: dayLabel(c.days), t: c.s + '~' + c.e, d: iso.map(fmt), nm: c.n + (term === 'both' ? '' : ' (' + TM[term][0] + '월)'), cap: +c.cap || 0, fee: +c.fee || 0 });
+      CL[c.id] = Object.assign({}, c, { days, term, iso, day: dayLabel(days), t: c.s + '~' + c.e, d: iso.map(fmt), nm: c.n + (term === 'both' ? '' : ' (' + TM[term][0] + '월)'), cap: +c.cap || 0, fee: +c.fee || 0 });
     });
     S.CL = CL;
     return CL;
@@ -171,9 +172,12 @@
   async function loadPublic() {
     let state = null, counts = {}, offline = false;
     try { const r = await call(null); if (r && r.ok) { if (validState(r.state)) state = r.state; counts = r.counts || {}; } else offline = true; } catch (e) { offline = true; }
+    if (!window.WS_DEFAULT) throw new Error('기본 시간표 파일(js/data.js)을 읽지 못했어요.');
+    const base = () => JSON.parse(JSON.stringify(window.WS_DEFAULT));
     S.counts = counts;
     S.fromServer = !!state;
-    derive(state || JSON.parse(JSON.stringify(window.WS_DEFAULT)));
+    /* 서버에 저장된 시간표가 깨져 있어도 화면이 멈추지 않게 기본 시간표로 */
+    try { derive(state || base()); } catch (e) { if (!state) throw e; S.fromServer = false; offline = true; derive(base()); }
     return { offline };
   }
 
