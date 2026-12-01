@@ -153,8 +153,8 @@
       WORDER.forEach(d => { h += '<div class="wc">' + list.filter(c => c.s === s && c.days.indexOf(d) >= 0).map(c => chip(c, d)).join('') + '</div>'; });
     });
     if (!slots.length) h += '<div class="wt"></div><div class="wc" style="grid-column:2/-1"><p class="text-secondary m-0">이 달에는 수업이 없어요.</p></div>';
-    $(o.wk).innerHTML = h;
-    $(o.dl).innerHTML = WORDER.map(d => {
+    if ($(o.wk)) $(o.wk).innerHTML = h;
+    if ($(o.dl)) $(o.dl).innerHTML = WORDER.map(d => {
       const cs = list.filter(c => c.days.indexOf(d) >= 0).sort((a, b) => a.s < b.s ? -1 : 1);
       if (!cs.length) return '';
       return '<div class="dlr"' + (cs.some(shown) ? '' : ' hidden') + '><b' + (d === 0 || d === 6 ? ' class="we"' : '') + '>' + W[d] + '</b><div class="cs">' + cs.map(c => chip(c, d)).join('') + '</div></div>';

@@ -404,3 +404,6 @@ a.btn[href*="kakao.com"], .btn-kakao { --bs-btn-color: #191919; --bs-btn-bg: #FE
 .rs-cell.full small { color: var(--bs-danger); text-decoration: none; font-weight: 700; }
 .rs-cell.view { cursor: default; }
 .rs-cell.view:hover > span { border-color: var(--line); }
+
+.reg-top { border: 2px solid #f3c3ae; background: #fffaf7; }
+.reg-top .cur-d { background: #fff; }

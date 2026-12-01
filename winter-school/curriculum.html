@@ -52,31 +52,26 @@
 </header>
 
 <main class="container">
+  <section class="panel cur-tools reg-top" id="regular" aria-label="윈터스쿨 시간이 맞지 않을 때">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+      <div>
+        <h2 class="h5 fw-bold mb-1">윈터스쿨 시간이 맞지 않나요?</h2>
+        <p class="mb-0">윈터스쿨 시간표에 맞는 시간이 없을 때에는 <b>정규 시간표에서 가능한 시간</b>을 선택할 수 있습니다.</p>
+      </div>
+      <a class="btn btn-primary" href="apply.html?mode=regular">정규 시간으로 신청하기</a>
+    </div>
+    <details class="cur-d mt-3"><summary>정규 과정·수업 가능한 시간 보기</summary><div id="regInfo" class="pb-1"></div></details>
+  </section>
+
  <div id="curList"><p class="text-secondary mt-4" data-boot="wait">커리큘럼을 불러오는 중이에요…</p></div>
 
   <section class="ttsec" id="timetable">
     <div class="panel">
-      <div><h2 class="h3 fw-bold mb-1">전체 시간표</h2><p class="text-secondary mb-0" id="termNote"></p></div>
-      <div class="nav nav-pills gap-1 mt-3" id="mtabs" role="group" aria-label="달 선택">
-        <button type="button" class="nav-link active" data-m="1">1월 시간표</button>
-        <button type="button" class="nav-link" data-m="2">2월 시간표</button>
-        <button type="button" class="nav-link" data-m="all">1~2월 전체</button>
-      </div>
-      <div class="wk" id="wk"></div>
-      <div class="dl" id="dl"></div>
-      <h3 class="h5 fw-bold mt-4 mb-1">반별 수업 날짜</h3>
+      <h2 class="h3 fw-bold mb-1">반별 수업 날짜</h2>
+      <p class="text-secondary mb-1" id="termNote"></p>
       <p class="small text-secondary" id="holNote"></p>
       <div class="table-responsive"><table class="table stack align-top" id="tbl"><thead><tr><th>반</th><th>기간</th><th>대상</th><th>요일·시간</th><th>횟수</th><th>수업 날짜</th></tr></thead><tbody></tbody></table></div>
       <div class="d-flex flex-wrap gap-2 mt-2"><a class="btn btn-primary" href="apply.html">접수하기</a><a class="btn btn-outline-secondary" href="index.html#finder">우리 아이 과정 찾기</a><a class="btn btn-outline-secondary" href="http://qr.kakao.com/talk/VEuvwnoJPfX_KVBYlvZAvJXYroM-" target="_blank" rel="noopener">카카오톡으로 문의하기</a></div>
-    </div>
-  </section>
-
-  <section class="ttsec" id="regular">
-    <div class="panel">
-      <h2 class="h3 fw-bold mb-1">윈터스쿨 시간이 맞지 않는다면</h2>
-      <p class="reg-note mt-2">윈터스쿨 시간표에 맞는 시간이 없을 때에는 정규 시간표에서 가능한 시간을 선택할 수 있습니다.</p>
-      <div id="regInfo"></div>
-      <a class="btn btn-primary mt-3" href="apply.html?mode=regular">정규 시간으로 신청하기</a>
     </div>
   </section>
 </main>
