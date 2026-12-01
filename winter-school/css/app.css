@@ -293,7 +293,7 @@ div.fee { margin-top: 2px; font-size: 14px; }
 /* ---------- 전체 커리큘럼 (curriculum.html) ---------- */
 .cur-tools { margin-top: -52px; position: relative; z-index: 2; }
 .cur-bar { display: grid; gap: 10px; }
-@media (min-width: 900px) { .cur-bar { grid-template-columns: auto 170px minmax(0, 1fr); align-items: center; } }
+@media (min-width: 700px) { .cur-bar { grid-template-columns: auto 170px; justify-content: start; align-items: center; } }
 .cur-gh { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 700; margin: 30px 0 12px; }
 .cur-gh i { width: 16px; height: 16px; border-radius: 50%; border: 4px solid var(--c); flex: none; }
 .cur-gh small { font-size: 14px; font-weight: 400; color: var(--ink-3); }

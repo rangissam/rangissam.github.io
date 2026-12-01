@@ -73,7 +73,7 @@
     $('#curList').innerHTML = shown.length ? ORDER.map(g => {
       const gs = shown.filter(G => G.g === g);
       return gs.length ? '<h2 class="cur-gh" style="--c:' + GC[g] + '"><i></i>' + esc(GN2[g]) + ' <small>' + gs.length + '개 과정</small></h2><div class="cur-grid">' + gs.map(cardHTML).join('') + '</div>' : '';
-    }).join('') : '<div class="panel mt-4 text-secondary">조건에 맞는 과정이 없어요. 분류나 검색어를 바꿔 보세요.</div>';
+    }).join('') : '<div class="panel mt-4 text-secondary">조건에 맞는 과정이 없어요. 분류나 학년을 바꿔 보세요.</div>';
     $('#cfCount').textContent = '전체 ' + GROUPS.length + '개 과정 중 ' + shown.length + '개를 보여 드려요. 고른 분류는 아래 시간표에도 적용돼요.';
   }
   function tt() { WS.renderTT({ edit: false, filter: F.g, mon: MON }); }
@@ -98,8 +98,6 @@
       if (t.dataset.tt) { e.preventDefault(); setG(t.dataset.tt); $('#timetable').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
     });
     $('#cfLv').addEventListener('change', e => { F.lv = e.target.value; renderList(); });
-    let qt = 0;
-    $('#cfQ').addEventListener('input', e => { clearTimeout(qt); qt = setTimeout(() => { F.q = e.target.value.trim(); renderList(); }, 150); });
     if (location.hash && location.hash.length > 1) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }
     if (r.offline && !WS.DEMO) toast('최신 시간표를 불러오지 못해 기본 시간표를 보여 드려요.');
   }
