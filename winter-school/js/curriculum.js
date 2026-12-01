@@ -87,7 +87,10 @@
     WS.navToggle(); WS.demoBanner();
     $('#cfG').innerHTML = [['all', '전체']].concat(ORDER.map(g => [g, GN2[g]])).map(([k, l]) => '<button type="button" class="btn btn-outline-secondary btn-sm' + (k === 'all' ? ' active' : '') + '" data-f="' + k + '">' + esc(l) + '</button>').join('');
     const r = await WS.loadPublic();
-    build(); renderList(); tt();
+    build();
+    const qs = new URLSearchParams(location.search);
+    if (LVS[qs.get('lv')]) { F.lv = qs.get('lv'); $('#cfLv').value = F.lv; }
+    if (ORDER.indexOf(qs.get('g')) >= 0) setG(qs.get('g')); else { renderList(); tt(); }
     document.addEventListener('click', e => {
       const t = e.target.closest('button,a'); if (!t) return;
       if (t.dataset.f) { setG(t.dataset.f); return; }
