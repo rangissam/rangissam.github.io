@@ -1,59 +1,15 @@
-/* 학부모 페이지 — 과정 길찾기, 노선도, 전체 시간표 */
+/* 학부모 페이지 — 과정 찾기, 노선도 (전체 시간표는 curriculum.html) */
 (function () {
   const { $, esc, ST, LN, TL, TM, S, hr, per, perTxt, clash, freeTxt, stDays, stW, termCnt, pairOf, tagHTML, hlHTML, noteHTML, slotHTML, toast, CFG } = WS;
   let CL = {};
 
-  /* ---------- 수업 내용 ---------- */
-  const TOOL = {
-    ppt: { n: '파워포인트', ask: '파워포인트로 발표 자료를 혼자 만들어 본 적이 있나요?',
-      base: ['디자인 테마, 그림·도형, 표와 차트, 애니메이션 기본', 'AI로 발표 목차를 잡고 검색으로 확인해 출처 달기', '결과물: 자기소개 슬라이드를 동영상으로 저장'],
-      adv: ['슬라이드 마스터로 디자인 통일, 인포그래픽·SmartArt', '수행평가 자료 조사와 AI 이미지 쓸 때 주의점', '결과물: 수행평가 실전 주제 슬라이드와 녹화 동영상'] },
-    hwp: { n: '한글', ask: '한글로 표가 들어간 문서를 혼자 만들어 본 적이 있나요?',
-      base: ['저장 규칙과 글자 모양, 표, 그림·도형', '쪽 설정과 인쇄, AI로 찾은 자료에 출처 달기', '결과물: 나의 겨울방학 계획서'],
-      adv: ['스타일·개요, 머리말·쪽 번호·각주', '표와 차트로 자료 정리, 차례 자동 만들기', '결과물: 교과 탐구보고서 (중고등은 수행평가 양식)'] },
-    xls: { n: '엑셀', ask: '엑셀로 표를 만들고 합계를 내 본 적이 있나요?',
-      base: ['입력과 서식, SUM·AVERAGE 같은 기본 함수', '정렬·필터, 막대·꺾은선 차트', '결과물: 나의 용돈 관리표와 차트'],
-      adv: ['IF·COUNTIF·VLOOKUP, 조건부 서식', '피벗 테이블로 공공데이터 분석', '결과물: 데이터 분석 보고서 (중고등은 컴활 2급 실기 유형 맛보기)'] },
-    dl: { n: '컴퓨터 기본기', ask: '폴더 정리와 인터넷 검색을 혼자서 잘하는 편인가요?',
-      base: ['윈도우 11 파일·폴더 정리와 타자', '인터넷 검색 기초, 안전한 계정과 피싱 문자 구별', '결과물: 우리 동네 소개 카드 (출처 표기)'],
-      adv: ['고급 검색과 진짜 정보 가려내기', '저작권과 무료 자료, AI 답 검증하기', '결과물: 디지털 안전 가이드북'] }
-  };
-  const BLK = {
-    base: ['엔트리로 이동·반복·조건·신호·변수 익히기', 'AI에게 게임 아이디어를 묻고 검색으로 비교하기', '결과물: 피하기 미니 게임'],
-    adv: ['게임 규칙 설계, 리스트와 복제본', '엔트리 인공지능 블록 (번역·읽어주기·음성 인식)', '결과물: 교과 연계 AI 퀴즈 게임']
-  };
-  const INFO = {
-    base: ['중학교 정보 교과의 순차·반복·선택 구조를 엔트리로 익히기', '문제를 단계로 나누고 순서도로 설명하기', '결과물: 수행평가형 미니 프로젝트'],
-    adv: ['변수·리스트·함수로 조건이 여러 개인 문제 해결하기', '작품 만들기와 설명하기, 학교 수행평가 유형으로 실전 연습', '결과물: 수행평가 실전 프로젝트와 설명 자료']
-  };
-  TOOL.info = { n: '정보 수행평가', ask: '엔트리로 작품을 혼자 만들어 본 적이 있나요?', base: INFO.base, adv: INFO.adv };
-  const PY = {
-    base: ['출력과 변수, 입력, 조건문, 반복문 기초 문법', '예제 따라 하기 → 기본 미션, 에러는 AI에게 묻고 직접 실행해 확인', '결과물: 숫자 맞히기 게임'],
-    adv: ['같은 문법으로 조건이 여러 겹인 도전 미션', 'AI가 만든 코드를 읽고 더 짧고 알기 쉬운 코드로 고치기', '결과물: 터틀 그림 작품이나 나만의 미니 게임']
-  };
-  const CERT = {
-    itq: { n: 'ITQ', l: ['한글·엑셀·파워포인트 중 한 과목을 골라 준비', '기출 유형을 제한 시간 안에 완성하는 연습', '2027년 시험은 2월 13일(토)·28일(일) 예정이에요. 공지가 나오면 다시 안내해요.'] },
-    cos: { n: 'COS (블록코딩)', l: ['엔트리·스크래치로 보는 10문제 실기 시험', '시험 유형 익히기 → 기출 연습 → 실전 모의시험', '우리 원에서 응시하고, 끝나면 바로 점수 확인'] },
-    cospro: { n: 'COS Pro 파이썬 2급', l: ['50분 10문제, 1,000점 만점에 600점 이상 합격', '시험 유형 익히기 → 기출 풀이 → 실전 모의시험', '우리 원에서 응시하고, 끝나면 바로 점수 확인'] },
-    khl: { n: '컴퓨터활용능력 2급', l: ['필기: 컴퓨터 일반·스프레드시트 일반, 40문항 40분', '실기: 엑셀 (MS Office 2021), 40분, 70점 이상 합격', '필기에 먼저 합격한 뒤 실기에 응시'] }
-  };
-  const APP = {
-    base: ['원하는 기능을 AI에게 단계별로 설명해 공부 도우미 웹앱 만들기', '만든 웹앱을 직접 써 보며 고칠 점 찾기', '결과물: 단어장이나 공부 계획표 웹앱 1개'],
-    adv: ['AI가 만든 코드를 읽고 어디를 고칠지 스스로 찾기', '저장·체크·점수 기록 같은 기능 직접 더하기', '결과물: 시험 기간에 실제로 쓸 공부 도우미 웹앱']
-  };
-  const VIBE = {
-    base: ['생활 속 불편한 점 찾기, 누가·왜·어떤 기능인지 기획서 쓰기', 'AI와 대화하며 첫 버전 만들고 직접 써 보기', '결과물: 기획서와 웹 서비스 첫 버전'],
-    adv: ['기획서를 기능 단위로 쪼개 AI에게 정확히 요청하기', '오류를 스스로 찾아 고치고 다른 사람 의견으로 개선하기', '결과물: 기획서와 완성한 웹 서비스 (포트폴리오)']
-  };
-  const WHY = {
-    py: 'AI가 코드를 대신 써 주는 시대일수록 문제를 작게 나누고, 순서를 세우고, 결과가 맞는지 판단하는 힘이 필요해요. 그 생각하는 힘을 기르는 코딩이 바로 파이썬이에요.',
-    make: 'AI에게 만들어 달라고만 하면 생각하는 힘은 자라지 않아요. 이 반에서는 만들 것을 AI에게 정확히 설명하고, AI가 만든 코드를 읽고 고치며 생각하는 힘을 길러요. 그 바탕이 되는 코딩이 바로 파이썬이에요.'
-  };
+  /* ---------- 수업 내용 (js/courses.js) ---------- */
+  const { TOOL, BLK, INFO, PY, CERT, APP, VIBE, WHY } = window.WS_COURSES;
   const GN = { e45: '초등 4~5학년', e6: '초등 6학년', m: '중학생', h: '고등학생' };
   const LVT = { base: '입문', adv: '활용' };
   const sec = c => c.grade === 'm' || c.grade === 'h';
   const hlTxt = id => CL[id] && CL[id].hl ? ' · ' + CL[id].hl : '';
-  const opt2 = (k, id) => ({ k, l: () => CL[id].n, s: () => { const ids = pairOf(id); return CL[id].day + ' ' + CL[id].t + ' · ' + (ids.length > 1 ? termCnt(ids) : TL[CL[id].term] + ' ' + CL[id].d.length + '회') + hlTxt(id); } });
+  const opt2 = (k, id) => ({ k, l: () => CL[id].n, s: () => { const ids = pairOf(id); return CL[id].day + ' ' + CL[id].t + ' · ' + (ids.length > 1 ? termCnt(ids) : TL[CL[id].term] + ' ' + WS.cntOf(id)) + hlTxt(id); } });
 
   /* ---------- 질문 ---------- */
   const N = {
@@ -96,7 +52,7 @@
       opts: [{ k: 'blk', l: '블록코딩', s: '엔트리 · 스크래치 → COS' }, { k: 'py', l: '파이썬', s: '→ COS Pro' }, { k: 'none', l: '아직 배운 적 없어요', s: '블록코딩반과 함께 COS 준비' }],
       next: () => 'ftime' },
     ftime: { key: 'ftime', short: '자격증반 시간', q: '자격증 준비반, 어느 시간이 편한가요?', hint: '두 시간 모두 같은 자격증을 준비해요.',
-      opts: [{ k: 'am', l: () => CL.c3.day + ' ' + CL.c3.t, s: () => CL.c3.d.length + '회 · ' + per('c3') }, { k: 'pm', l: () => CL.c9.day + ' ' + CL.c9.t, s: () => CL.c9.d.length + '회 · ' + per('c9') }],
+      opts: [{ k: 'am', l: () => CL.c3.day + ' ' + CL.c3.t, s: () => per('c3') + ' · ' + WS.CERT_CNT }, { k: 'pm', l: () => CL.c9.day + ' ' + CL.c9.t, s: () => per('c9') + ' · ' + WS.CERT_CNT }],
       next: () => 'END' },
     make: { key: 'make', short: '만들고 싶은 것', q: '어떤 걸 만들어 보고 싶나요?', hint: '두 반 모두 중고등학생 반이에요. AI에게 맡기지 않고, AI와 함께 생각하며 만들어요.',
       opts: [{ k: 'app', l: '공부할 때 쓸 나만의 도우미', s: () => '단어장 · 공부 계획표 · 단원 퀴즈 웹앱' + hlTxt('c4') }, { k: 'vibe', l: '내 아이디어로 만드는 서비스', s: '불편한 점 찾기 → 기획서 → 웹 서비스' }, { k: 'both', l: '둘 다 해 보고 싶어요', s: () => CL.c4.day + ' ' + hr('c4') + ' · ' + CL.vb.day + ' ' + hr('vb') + (clash('c4', 'vb') ? '' : ' · 시간이 겹치지 않아요') }],
@@ -131,7 +87,7 @@
       const id = c.ftime === 'pm' ? 'c9' : 'c3';
       const doc = kind === 'itq' || kind === 'khl';
       add('cert', doc ? ['start', 'use', 'cert'] : ['start', 'blk', 'py', 'cert'], [id]);
-      R.track = CERT[kind].n; R.learn = CERT[kind].l;
+      R.track = CERT[kind].n; R.learn = CERT[kind].l; R.certKind = kind;
       R.learnNote = '같은 반에서도 자격증 종류와 급수, 아이 실력에 따라 다른 문제로 준비해요.';
       if (kind === 'itq') R.next.push({ st: 'use', t: '프로그램 기초부터 다지고 싶다면 활용반을 함께 들어요' + freeTxt([id], ST.use.cls) });
       if (kind === 'khl') { R.next.push({ st: 'use', t: '중고등 활용반 엑셀로 실기 기초를 함께 다져요' + freeTxt([id], pairOf('c5')) }); if (!s) R.notes.push('초등학생은 상담 때 ITQ 엑셀부터 시작할지 함께 정해요.'); }
@@ -297,7 +253,7 @@
       '<div class="cta"><p class="ctat">이 반으로 접수할까요?</p><p class="sub">접수 페이지에 추천 반이 표시돼 있어요. 접수하면 원장님이 확인하고 연락드려요.</p>' +
       '<button class="btn btn-primary btn-lg w-100 mt-2" type="button" data-act="apply">이 반으로 접수하기</button>' +
       '<div class="consult"><b>접수 전에 먼저 상담하고 싶다면</b><ol><li>결과를 복사하고</li><li>카카오톡 상담창에 붙여 넣어 주세요.</li></ol><div class="d-grid gap-2 mt-2" style="grid-template-columns:1fr 1fr"><button class="btn btn-outline-primary" type="button" data-act="copy" id="copyBtn">① 결과 복사</button><a class="btn btn-outline-secondary" id="kakaoBtn" data-kakao="1" href="' + esc(CFG.KAKAO) + '" target="_blank" rel="noopener">② 카카오톡 상담</a></div><div id="copyslot"></div></div></div>' +
-      '<div class="mt-2"><button class="btn btn-link px-0" type="button" data-act="reset">처음부터 다시 찾기</button></div></div>';
+      '<div class="mt-2 d-flex flex-wrap gap-3"><button class="btn btn-link px-0" type="button" data-act="reset">처음부터 다시 찾기</button><a class="btn btn-link px-0" href="curriculum.html">전체 커리큘럼 보기</a></div></div>';
   }
   function questionHTML(node, c, i) {
     const n = N[node], hint = val(n.hint, c);
@@ -368,14 +324,15 @@
   }
   function goApply() {
     if (!lastR) { location.href = 'apply.html'; return; }
-    WS.ls.set('ws27-pick', { grade: lastC.grade, items: lastR.items.map(i => ({ ids: i.ids, name: i.name })), text: resultText(lastC, lastR), at: Date.now() });
+    WS.ls.set('ws27-pick', { grade: lastC.grade, cert: lastR.certKind || '', items: lastR.items.map(i => ({ ids: i.ids, name: i.name })), text: resultText(lastC, lastR), at: Date.now() });
     location.href = 'apply.html';
   }
 
   /* ---------- 전체 시간표 ---------- */
   let FILTER = 'all', MON = '1';
   const CHIPS = [['all', '전체'], ['use', '문서·발표'], ['code', '코딩'], ['cert', '자격증'], ['make', '만들기']];
-  function tt() { WS.renderTT({ edit: false, filter: FILTER, mon: MON }); }
+  /* 전체 시간표는 curriculum.html로 옮겼어요. 이 페이지에 시간표 칸이 있을 때만 그려요 */
+  function tt() { if ($('#wk') && $('#dl') && $('#tbl')) WS.renderTT({ edit: false, filter: FILTER, mon: MON }); }
 
   /* ---------- 시작 ---------- */
   document.addEventListener('click', e => {

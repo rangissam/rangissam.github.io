@@ -26,9 +26,8 @@
     <button class="navbar-toggler" type="button" data-nav-toggle aria-controls="mainNav" aria-expanded="false" aria-label="메뉴 열기"><span class="navbar-toggler-icon"></span></button>
     <div class="collapse navbar-collapse" id="mainNav">
       <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
-        <li class="nav-item"><a class="nav-link active" href="#finder">과정 찾기</a></li>
-        <li class="nav-item"><a class="nav-link" href="#python">왜 파이썬일까요</a></li>
-        <li class="nav-item"><a class="nav-link" href="#timetable">전체 시간표</a></li>
+        <li class="nav-item"><a class="nav-link active" href="index.html" aria-current="page">과정 찾기</a></li>
+        <li class="nav-item"><a class="nav-link" href="curriculum.html">전체 커리큘럼</a></li>
         <li class="nav-item"><a class="btn btn-outline-secondary btn-sm my-1" data-kakao="1" href="http://qr.kakao.com/talk/VEuvwnoJPfX_KVBYlvZAvJXYroM-" target="_blank" rel="noopener">카카오톡 상담</a></li>
         <li class="nav-item"><a class="btn btn-primary btn-sm my-1" href="apply.html">접수하기</a></li>
       </ul>
@@ -83,7 +82,7 @@
     <div class="panel">
       <div class="pyl">
         <h2>AI 시대, 생각하는 힘은 파이썬 코딩으로</h2>
-        <p class="mt-2 mb-0">AI가 코드를 대신 써 주는 시대에 아이에게 필요한 건 AI의 답을 그대로 옮겨 적는 힘이 아니라, 
+        <p class="mt-2 mb-0">AI가 코드를 대신 써 주는 시대에 아이에게 필요한 건 AI의 답을 그대로 옮겨 적는 힘이 아니라,
           <br/>스스로 생각하고 판단하는 힘이에요. 그 힘을 기르는 코딩이 바로 <b>파이썬</b>이에요.</p>
       </div>
       <ul class="pyp">
@@ -100,23 +99,10 @@
     </div>
   </section>
 
-  <section class="ttsec" id="timetable">
-    <div class="panel">
-      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
-        <div><h2 class="h3 fw-bold mb-1">전체 시간표</h2><p class="text-secondary mb-0" id="termNote"></p></div>
-        <div class="btn-group flex-wrap" id="chips" role="group" aria-label="분류"></div>
-      </div>
-      <div class="nav nav-pills gap-1 mt-3" id="mtabs" role="group" aria-label="달 선택">
-        <button type="button" class="nav-link active" data-m="1">1월 시간표</button>
-        <button type="button" class="nav-link" data-m="2">2월 시간표</button>
-        <button type="button" class="nav-link" data-m="all">1~2월 전체</button>
-      </div>
-      <div class="wk" id="wk"></div>
-      <div class="dl" id="dl"></div>
-      <h3 class="h5 fw-bold mt-4 mb-1">반별 수업 날짜</h3>
-      <p class="small text-secondary" id="holNote"></p>
-      <div class="table-responsive"><table class="table stack align-top" id="tbl"><thead><tr><th>반</th><th>기간</th><th>대상</th><th>요일·시간</th><th>횟수</th><th>수업 날짜</th></tr></thead><tbody></tbody></table></div>
-      <div class="d-flex flex-wrap gap-2 mt-2"><a class="btn btn-primary" href="apply.html">접수하기</a><a class="btn btn-outline-secondary" data-kakao="1" href="http://qr.kakao.com/talk/VEuvwnoJPfX_KVBYlvZAvJXYroM-" target="_blank" rel="noopener">카카오톡으로 문의하기</a></div>
+  <section class="ttsec">
+    <div class="panel d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div><h2 class="h4 fw-bold mb-1">반마다 무엇을 배우는지 궁금하다면</h2><p class="text-secondary mb-0">전체 커리큘럼에서 반별로 배우는 내용과 1~2월 시간표를 한눈에 볼 수 있어요.</p></div>
+      <div class="d-flex flex-wrap gap-2"><a class="btn btn-primary" href="curriculum.html">전체 커리큘럼 보기</a><a class="btn btn-outline-secondary" href="curriculum.html#timetable">전체 시간표 보기</a></div>
     </div>
   </section>
 </main>
@@ -124,9 +110,9 @@
 <footer class="site-foot">
   <div class="container" style="text-align:center">
     <img src="img/logo-wide.png" alt="랑이쌤컴퓨터" class="mb-3">
-    <p class="mb-1" class="badge text-bg-light border"><b>수준별 수업</b> 같은 반이어도 첫 수업 전 진단평가(분야별 15문항) 결과에 따라 입문·활용 단계로 나눠, 아이마다 다른 내용과 미션으로 수업해요.</p>
-    <p class="mb-1" class="badge text-bg-light border"><b>수업 방식</b> 차시별 실습은 학원 자율학습 플랫폼으로 진행하고, 결과물은 피드백과 함께 학부모 리포트로 보내 드려요.</p>
-    <p class="mb-1" class="badge text-bg-light border"><b>접수·문의</b> <a href="apply.html">접수 페이지</a>에서 신청하시거나 <a data-kakao="1" href="http://qr.kakao.com/talk/VEuvwnoJPfX_KVBYlvZAvJXYroM-" target="_blank" rel="noopener">카카오톡 채널 1:1 채팅</a>으로 문의해 주세요.</p>
+    <p class="mb-1"><b>수준별 수업</b> 같은 반이어도 첫 수업 전 진단평가(분야별 15문항) 결과에 따라 입문·활용 단계로 나눠, 아이마다 다른 내용과 미션으로 수업해요.</p>
+    <p class="mb-1"><b>수업 방식</b> 차시별 실습은 학원 자율학습 플랫폼으로 진행하고, 결과물은 피드백과 함께 학부모 리포트로 보내 드려요.</p>
+    <p class="mb-1"><b>접수·문의</b> <a href="apply.html">접수 페이지</a>에서 신청하시거나 <a data-kakao="1" href="http://qr.kakao.com/talk/VEuvwnoJPfX_KVBYlvZAvJXYroM-" target="_blank" rel="noopener">카카오톡 채널 1:1 채팅</a>으로 문의해 주세요.</p>
   </div>
 </footer>
 
@@ -156,6 +142,7 @@
 <script src="js/config.js"></script>
 <script src="js/data.js"></script>
 <script src="js/core.js"></script>
+<script src="js/courses.js"></script>
 <script src="js/roadmap.js"></script>
 </body>
 </html>

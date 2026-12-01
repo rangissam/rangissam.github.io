@@ -288,3 +288,39 @@ dialog.app-dlg::backdrop { background: rgba(0,0,0,.45); }
 div.fee { margin-top: 2px; font-size: 14px; }
 .fee-total { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 15px; display: flex; justify-content: space-between; align-items: baseline; }
 .fee-total b { font-size: 18px; color: #5d220d; font-variant-numeric: tabular-nums; }
+
+/* ---------- 전체 커리큘럼 (curriculum.html) ---------- */
+.cur-tools { margin-top: -52px; position: relative; z-index: 2; }
+.cur-bar { display: grid; gap: 10px; }
+@media (min-width: 900px) { .cur-bar { grid-template-columns: auto 170px minmax(0, 1fr); align-items: center; } }
+.cur-gh { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 700; margin: 30px 0 12px; }
+.cur-gh i { width: 16px; height: 16px; border-radius: 50%; border: 4px solid var(--c); flex: none; }
+.cur-gh small { font-size: 14px; font-weight: 400; color: var(--ink-3); }
+.cur-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); align-items: start; }
+.cur-card { background: #fff; border: 1px solid var(--line); border-top: 5px solid var(--c); border-radius: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 6px 18px rgba(0,0,0,.06); padding: 18px 20px; scroll-margin-top: 90px; }
+@media (max-width: 640px) { .cur-card { padding: 16px; } }
+.cur-g { font-size: 13px; font-weight: 700; color: var(--ink-3); margin: 0 0 2px; }
+.cur-card h3 { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 700; margin: 0; }
+.cur-card h3 i { width: 14px; height: 14px; border-radius: 50%; border: 4px solid var(--c); flex: none; }
+.cur-when { margin-top: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); padding: 8px 12px; }
+.cw + .cw { border-top: 1px dashed var(--line); margin-top: 8px; padding-top: 8px; }
+.cw-t { margin-top: 4px; font-size: 15px; }
+.cw-t span { color: var(--ink-3); }
+.cur-st { font-size: 15px; font-weight: 700; margin: 16px 0 0; }
+.cur-sub { font-size: 14px; color: var(--ink-3); margin: 4px 0 0; }
+.cur-card .lvs { grid-template-columns: 1fr; }
+@media (min-width: 560px) { .cur-card .lvs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.cur-card .lvc { padding: 10px 12px; }
+.cur-card .lvc ul { font-size: 14px; }
+.cur-d { margin-top: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; }
+.cur-d summary { cursor: pointer; font-weight: 700; padding: 10px 0; }
+.cur-d[open] { padding-bottom: 12px; }
+.cur-d .lvs { margin-top: 0; }
+.cur-why { margin: 10px 0 0; font-size: 14px; background: #f3f3fd; border: 1px solid #d9d9f3; border-radius: 8px; padding: 8px 10px; color: #333; }
+.cur-cnote { margin: 6px 0 0; font-size: 14px; font-weight: 700; color: #6b3a00; background: #fff4e5; border: 1px solid #f3d9b5; border-radius: 8px; padding: 8px 10px; }
+.cur-cta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+
+/* 접수: 준비할 자격증 */
+.cert-box { border: 2px solid #333; border-radius: 12px; padding: 12px 14px; background: #fafafa; }
+.cert-picks { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.cert-picks .form-check-input { width: 18px; height: 18px; border-color: #999; }

@@ -59,7 +59,7 @@
   function filtered() {
     const q = $('#q').value.trim().toLowerCase(), fc = $('#fCls').value, fs = $('#fSt').value;
     return ROWS.filter(r => (!fc || (r.ids || []).indexOf(fc) >= 0) && (!fs || r.status === fs) &&
-      (!q || [r.no, r.name, r.phone, r.school, r.guardian].join(' ').toLowerCase().indexOf(q) >= 0));
+      (!q || [r.no, r.name, r.phone, r.school, r.guardian, r.classes].join(' ').toLowerCase().indexOf(q) >= 0));
   }
   function when(iso) { if (!iso) return ''; const d = new Date(iso); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
   function renderRegs() {
@@ -78,7 +78,7 @@
       return '<tr class="' + (r.status === '취소' ? 'st-cancel' : '') + '" data-no="' + esc(r.no) + '"><td class="text-nowrap"><b>' + esc(r.no) + '</b><br><small class="text-secondary">' + esc(when(r.at)) + '</small></td>' +
         '<td><b>' + esc(r.name) + '</b> <span class="text-secondary">' + esc(r.grade) + '</span>' + (r.school ? '<br><small class="text-secondary">' + esc(r.school) + '</small>' : '') + '</td>' +
         '<td class="text-nowrap"><a href="tel:' + esc(String(r.phone || '').replace(/[^0-9]/g, '')) + '">' + esc(r.phone) + '</a>' + (r.guardian ? '<br><small class="text-secondary">' + esc(r.guardian) + '</small>' : '') + '</td>' +
-        '<td style="min-width:180px">' + cls + '</td>' +
+        '<td style="min-width:180px">' + cls + ((/\[준비 자격증: ([^\]]+)\]/.exec(r.classes || '') || [])[1] ? '<div class="small fw-bold mt-1">준비 자격증: ' + esc(/\[준비 자격증: ([^\]]+)\]/.exec(r.classes)[1]) + '</div>' : '') + '</td>' +
         '<td class="text-nowrap">' + (feeOf(r) ? won(feeOf(r)) : '<span class="text-secondary">-</span>') + '</td>' +
         '<td><select class="form-select form-select-sm" data-status aria-label="상태">' + STATUS.map(s => '<option' + (s === r.status ? ' selected' : '') + '>' + s + '</option>').join('') + '</select></td>' +
         '<td style="min-width:160px"><textarea class="form-control form-control-sm" rows="1" data-memo aria-label="메모" placeholder="메모">' + esc(r.memo || '') + '</textarea></td>' +

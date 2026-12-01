@@ -9,25 +9,7 @@
   /* ---------- 학교급·학년과 들을 수 있는 반 ---------- */
   const LV = { e: ['초4', '초5', '초6'], m: ['중1', '중2', '중3'], h: ['고1', '고2', '고3'] };
   const PICK_LV = { e45: 'e', e6: 'e', m: 'm', h: 'h' };
-  const BASE = { 초: 0, 중: 6, 고: 9 };
-  /* 초4 → 4, 중1 → 7, 고3 → 12 */
-  const gNo = g => { const m = /^(초|중|고)([1-6])$/.exec(g || ''); return m ? BASE[m[1]] + +m[2] : 0; };
-  /* 반의 '대상' 글자(예: 초4~초6, 중고등, 초6·중고등, 중1~고3 (초6 가능))로 들을 수 있는 학년 범위를 정해요.
-     학년 글자가 없으면(예: 파이썬을 처음 배우는 학생) 모든 학년이 들을 수 있어요. */
-  function range(c) {
-    const read = t => {
-      t = String(t || ''); const n = [];
-      t.replace(/(초|중|고)\s*([1-6])/g, (m, a, b) => { n.push(BASE[a] + +b); return m; });
-      if (/초등/.test(t)) n.push(4, 6);
-      if (/중고/.test(t)) n.push(7, 12);
-      if (/중등|중학/.test(t)) n.push(7, 9);
-      if (/고등|고교/.test(t)) n.push(10, 12);
-      return n;
-    };
-    let n = read(c.who); if (!n.length) n = read(c.ab);
-    return n.length ? [Math.min(...n), Math.max(...n)] : [1, 12];
-  }
-  const canTake = (c, g) => { const r = range(c); return g >= r[0] && g <= r[1]; };
+  const { gNo, canTake } = WS; /* 학년 범위 계산은 core.js */
   const levelNow = () => { const r = document.querySelector('input[name=level]:checked'); return r ? r.value : ''; };
   /* 학년을 골랐으면 그 학년, 학교급만 골랐으면 그 학교급의 모든 학년 */
   function gradesNow() {
@@ -52,6 +34,36 @@
   }
   const val = id => { const e = $(id); return e ? e.value.trim() : ''; };
 
+  /* ---------- 자격증반: 준비할 자격증 (꼭 골라야 해요) ---------- */
+  const CERT_PICK = (window.WS_COURSES && window.WS_COURSES.CERT_PICK) || ['ITQ 한글', 'ITQ 엑셀', 'ITQ 파워포인트', 'COS (블록코딩)', 'COS Pro 파이썬 2급', '컴퓨터활용능력 2급'];
+  const CERT_FROM = { cos: 'COS (블록코딩)', cospro: 'COS Pro 파이썬 2급', khl: '컴퓨터활용능력 2급' };
+  const certSel = new Set();
+  function certBox() {
+    let b = $('#certBox');
+    if (b) return b;
+    b = document.createElement('div');
+    b.id = 'certBox'; b.className = 'cert-box mt-3'; b.hidden = true;
+    b.innerHTML = '<p class="fw-bold mb-1">준비할 자격증 <span class="req">*</span></p>' +
+      '<p class="small text-secondary mb-2">자격증반은 준비하는 자격증 종류에 따라 준비 횟수가 정해져요. 준비할 자격증을 모두 골라 주세요.</p>' +
+      '<div class="cert-picks">' + CERT_PICK.concat(['기타']).map((x, i) => '<div class="form-check"><input class="form-check-input" type="checkbox" id="cp' + i + '" value="' + esc(x) + '"><label class="form-check-label" for="cp' + i + '">' + esc(x) + '</label></div>').join('') + '</div>' +
+      '<input class="form-control mt-2" id="certEtc" type="text" maxlength="40" placeholder="기타 자격증 이름을 적어 주세요" hidden>';
+    $('#classList').insertAdjacentElement('afterend', b);
+    b.addEventListener('change', e => {
+      const i = e.target.closest('input[type=checkbox]'); if (!i) return;
+      if (i.checked) certSel.add(i.value); else certSel.delete(i.value);
+      $('#certEtc').hidden = !certSel.has('기타');
+    });
+    return b;
+  }
+  const certIds = ids => ids.filter(id => WS.isCert(id));
+  function syncCert() {
+    const b = certBox(), on = certIds([...sel]).length > 0;
+    b.hidden = !on;
+    b.querySelectorAll('input[type=checkbox]').forEach(i => { i.checked = certSel.has(i.value); });
+    $('#certEtc').hidden = !certSel.has('기타');
+  }
+  const certText = () => [...certSel].filter(x => x !== '기타').concat(certSel.has('기타') && val('#certEtc') ? [val('#certEtc')] : []).join(', ');
+
   /* 같은 달·같은 요일·겹치는 시간이면 겹침 */
   function clashM(a, b) {
     const A = S.CL[a], B = S.CL[b];
@@ -64,7 +76,7 @@
     return '<label class="cls-item' + (on ? ' on' : '') + (full ? ' wait' : '') + '" style="--c:' + (GC[c.g] || GC.use) + '">' +
       '<input class="form-check-input" type="checkbox" value="' + esc(c.id) + '"' + (on ? ' checked' : '') + '>' +
       '<span><b>' + esc(c.nm) + '</b> ' + (rec.has(c.id) ? '<span class="badge rec">길찾기 추천</span> ' : '') + tagHTML(c.term) + ' ' + hlHTML(c.hl) + ' ' + seatHTML(c.id) +
-      '<span class="meta d-block mt-1">' + esc(c.day) + ' ' + esc(c.t) + ' · ' + c.d.length + '회 · 대상 ' + esc(c.who || '-') + '</span>' + (feeTxt(c.id) ? '<span class="meta d-block fee">' + feeTxt(c.id) + '</span>' : '') +
+      '<span class="meta d-block mt-1">' + esc(c.day) + ' ' + esc(c.t) + ' · ' + WS.cntOf(c.id) + ' · 대상 ' + esc(c.who || '-') + '</span>' + (feeTxt(c.id) ? '<span class="meta d-block fee">' + feeTxt(c.id) + '</span>' : '') +
       (c.note ? '<span class="meta d-block text-secondary">' + esc(c.note) + '</span>' : '') +
       (full ? '<span class="meta d-block text-danger fw-bold">정원이 찼어요. 고르시면 대기로 접수돼요. 미결제자가 생기면 바로 연락 드리겠습니다.</span>' : '') + '</span></label>';
   }
@@ -82,7 +94,7 @@
   }
   function renderSum() {
     const ids = [...sel].filter(id => S.CL[id]);
-    $('#sumList').innerHTML = ids.length ? '<ul class="list-unstyled mb-0 small">' + ids.map(id => { const c = S.CL[id]; return '<li class="mb-2"><b>' + esc(c.nm) + '</b>' + (isFull(id) ? ' <span class="badge text-bg-warning">대기 접수</span>' : '') + '<br><span class="text-secondary">' + esc(c.day) + ' ' + esc(c.t) + ' · ' + c.d.length + '회</span>' + (feeTxt(id) ? '<br><span class="fee">' + feeTxt(id) + '</span>' : '') + '</li>'; }).join('') + '</ul>' : '<p class="text-secondary small mb-0">아직 고른 반이 없어요.</p>';
+    $('#sumList').innerHTML = ids.length ? '<ul class="list-unstyled mb-0 small">' + ids.map(id => { const c = S.CL[id]; return '<li class="mb-2"><b>' + esc(c.nm) + '</b>' + (isFull(id) ? ' <span class="badge text-bg-warning">대기 접수</span>' : '') + '<br><span class="text-secondary">' + esc(c.day) + ' ' + esc(c.t) + ' · ' + WS.cntOf(id) + '</span>' + (feeTxt(id) ? '<br><span class="fee">' + feeTxt(id) + '</span>' : '') + '</li>'; }).join('') + '</ul>' : '<p class="text-secondary small mb-0">아직 고른 반이 없어요.</p>';
     const waits = ids.filter(id => isFull(id)), regs = ids.filter(id => !isFull(id));
     if (waits.length) $('#sumList').insertAdjacentHTML('beforeend', '<div class="alert alert-warning small mt-2 mb-0">대기 접수 반은 미결제자가 생기면 바로 연락 드리겠습니다.</div>');
     if (regs.length && showFee() && regs.some(id => S.CL[id].fee)) {
@@ -92,6 +104,7 @@
     const pairs = [];
     ids.forEach((a, i) => ids.slice(i + 1).forEach(b => { if (clashM(a, b)) pairs.push(S.CL[a].nm + '와 ' + S.CL[b].nm); }));
     $('#sumWarn').innerHTML = pairs.length ? '<div class="alert alert-warning small mt-2 mb-0">시간이 겹치는 반이 있어요: ' + esc(pairs.join(', ')) + '</div>' : '';
+    syncCert();
   }
   function showErr(msg) { const e = $('#formErr'); e.textContent = msg; e.hidden = !msg; if (msg) e.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   const phoneOk = v => /^0\d{1,2}-?\d{3,4}-?\d{4}$/.test(v.replace(/\s/g, ''));
@@ -112,13 +125,18 @@
     if (!phoneOk(phone)) { showErr('보호자 연락처를 010-0000-0000 형태로 적어 주세요.'); $('#fPhone').focus(); return; }
     const ids = [...sel].filter(id => S.CL[id] && canTake(S.CL[id], gNo(grade)));
     if (!ids.length) { showErr('듣고 싶은 반을 하나 이상 골라 주세요.'); $('#classList').scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    const cert = certText();
+    if (certIds(ids).length && (!certSel.size || (certSel.has('기타') && !val('#certEtc')))) {
+      showErr(certSel.has('기타') && !val('#certEtc') ? '기타 자격증 이름을 적어 주세요.' : '자격증 준비반을 고르셨어요. 준비할 자격증을 골라 주세요.');
+      $('#certBox').scrollIntoView({ block: 'center', behavior: 'smooth' }); return;
+    }
     if (!$('#fAgree').checked) { showErr('개인정보 수집·이용에 동의해 주세요.'); $('#fAgree').focus(); return; }
     showErr('');
+    const lab = id => S.CL[id].nm + ' (' + S.CL[id].day + ' ' + S.CL[id].t + ')' + (WS.isCert(id) && cert ? ' [준비 자격증: ' + cert + ']' : '');
     const pick = WS.ls.get('ws27-pick', null);
     const data = {
       name, grade, school: val('#fSchool'), guardian: val('#fGuardian'), phone: fmtPhone(phone),
-      ids, classes: ids.map(id => S.CL[id].nm + ' (' + S.CL[id].day + ' ' + S.CL[id].t + ')').join(', '),
-      labels: Object.fromEntries(ids.map(id => [id, S.CL[id].nm + ' (' + S.CL[id].day + ' ' + S.CL[id].t + ')'])),
+      ids, classes: ids.map(lab).join(', '), labels: Object.fromEntries(ids.map(id => [id, lab(id)])), cert: certIds(ids).length ? cert : '',
       pick: pick && pick.text ? pick.text : '', ask: val('#fMemo'), agree: true, website: val('#fWebsite')
     };
     const btn = $('#submitBtn');
@@ -131,7 +149,7 @@
         $('#doneNo').textContent = r.no || r.waitNo || '';
         $('#doneSum').innerHTML = (r.no && r.waitNo ? '<p class="text-center small mb-2">대기 접수번호 <b>' + esc(r.waitNo) + '</b></p>' : '') +
           '<ul class="list-group">' + '<li class="list-group-item"><b>학생</b> ' + esc(name) + ' (' + esc(grade) + ')</li>' +
-          ids.map(id => '<li class="list-group-item">' + esc(S.CL[id].nm) + (wait.indexOf(id) >= 0 ? ' <span class="badge text-bg-warning">대기</span>' : '') + ' <span class="text-secondary small">' + esc(S.CL[id].day + ' ' + S.CL[id].t) + '</span></li>').join('') + '</ul>' +
+          ids.map(id => '<li class="list-group-item">' + esc(S.CL[id].nm) + (wait.indexOf(id) >= 0 ? ' <span class="badge text-bg-warning">대기</span>' : '') + ' <span class="text-secondary small">' + esc(S.CL[id].day + ' ' + S.CL[id].t) + '</span>' + (WS.isCert(id) && cert ? '<br><small class="fw-bold">준비 자격증: ' + esc(cert) + '</small>' : '') + '</li>').join('') + '</ul>' +
           (wait.length ? '<div class="alert alert-warning mt-3 mb-0"><b>대기 접수:</b> ' + esc(wait.map(id => S.CL[id] ? S.CL[id].nm : id).join(', ')) + '<br>미결제자가 생기면 바로 연락 드리겠습니다.</div>' : '');
         $('#doneCard').hidden = false;
         WS.ls.set('ws27-pick', null);
@@ -156,6 +174,7 @@
     const pick = WS.ls.get('ws27-pick', null);
     if (pick && pick.items && Date.now() - (pick.at || 0) < 1000 * 60 * 60 * 24 * 3) {
       pick.items.forEach(it => { it.ids.forEach(id => rec.add(id)); if (it.ids.length === 1 && !isFull(it.ids[0])) sel.add(it.ids[0]); });
+      if (CERT_FROM[pick.cert]) certSel.add(CERT_FROM[pick.cert]);
       const lv = PICK_LV[pick.grade];
       if (lv) { $('#lv' + lv.toUpperCase()).checked = true; setLevel(lv, GRADE_FROM[pick.grade]); }
       $('#pickNote').innerHTML = '<div class="alert alert-info"><b>길찾기 추천:</b> ' + esc(pick.items.map(i => i.name).join(' + ')) + '<br><span class="small">추천 반에 표시를 해 두었어요. 1월반·2월반이나 요일이 나뉜 반은 원하는 쪽을 골라 주세요.</span></div>';

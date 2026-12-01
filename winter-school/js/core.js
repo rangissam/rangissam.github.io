@@ -69,7 +69,30 @@
   const stDays = k => dayLabel([...new Set(ST[k].cls.flatMap(id => S.CL[id] ? S.CL[id].days : []))]);
   const stW = k => [...new Set(ST[k].cls.filter(id => S.CL[id]).map(id => [S.CL[id].ab, S.CL[id].day, hr(id)].filter(Boolean).join(' ')))].join(' · ');
   const inM = (id, m) => S.CL[id].iso.filter(x => +x.slice(5, 7) === m).length;
-  const termCnt = ids => ids.filter(id => S.CL[id]).map(id => TM[S.CL[id].term].map(m => (ids.length > 1 || S.CL[id].term === 'both' ? m + '월 ' : '') + inM(id, m) + '회').join(' · ')).join(' / ');
+  /* 자격증반은 준비하는 자격증에 따라 횟수가 달라서 '몇 회'로 적지 않아요 */
+  const CERT_CNT = '자격증 종류에 따라 준비 횟수가 정해져요';
+  const isCert = id => !!(S.CL[id] && S.CL[id].g === 'cert');
+  const cntOf = id => isCert(id) ? CERT_CNT : S.CL[id].d.length + '회';
+  const GBASE = { 초: 0, 중: 6, 고: 9 };
+  /* 초4 → 4, 중1 → 7, 고3 → 12 */
+  const gNo = g => { const m = /^(초|중|고)([1-6])$/.exec(g || ''); return m ? GBASE[m[1]] + +m[2] : 0; };
+  /* 반의 '대상' 글자(예: 초4~초6, 중고등, 초6·중고등, 중1~고3 (초6 가능))로 들을 수 있는 학년 범위를 정해요.
+     학년 글자가 없으면(예: 파이썬을 처음 배우는 학생) 모든 학년이 들을 수 있어요. */
+  function gradeRange(c) {
+    const read = t => {
+      t = String(t || ''); const n = [];
+      t.replace(/(초|중|고)\s*([1-6])/g, (m, a, b) => { n.push(GBASE[a] + +b); return m; });
+      if (/초등/.test(t)) n.push(4, 6);
+      if (/중고/.test(t)) n.push(7, 12);
+      if (/중등|중학/.test(t)) n.push(7, 9);
+      if (/고등|고교/.test(t)) n.push(10, 12);
+      return n;
+    };
+    let n = read(c.who); if (!n.length) n = read(c.ab);
+    return n.length ? [Math.min(...n), Math.max(...n)] : [1, 12];
+  }
+  const canTake = (c, g) => { const r = gradeRange(c); return g >= r[0] && g <= r[1]; };
+  const termCnt = ids => [...new Set(ids.filter(id => S.CL[id]).map(id => isCert(id) ? CERT_CNT : TM[S.CL[id].term].map(m => (ids.length > 1 || S.CL[id].term === 'both' ? m + '월 ' : '') + inM(id, m) + '회').join(' · ')))].join(' / ');
   const pairOf = id => [id, id + 'f'].filter(x => S.CL[x]);
   const won = n => Number(n || 0).toLocaleString('ko-KR') + '원';
   const showFee = () => !S.state || S.state.showFee !== false;
@@ -85,7 +108,7 @@
   function slotHTML(id) {
     const k = S.CL[id];
     const ms = [...new Set(k.iso.map(x => +x.slice(5, 7)))];
-    return '<div class="slot">' + tagHTML(k.term) + ' ' + seatHTML(id) + '<div class="slot-t"><b>' + esc(k.day) + ' ' + esc(k.t) + '</b> <span class="text-secondary">· ' + k.d.length + '회</span></div>' + (feeTxt(id) ? '<div class="fee">' + feeTxt(id) + '</div>' : '') +
+    return '<div class="slot">' + tagHTML(k.term) + ' ' + seatHTML(id) + '<div class="slot-t"><b>' + esc(k.day) + ' ' + esc(k.t) + '</b> <span class="text-secondary">· ' + cntOf(id) + '</span></div>' + (feeTxt(id) ? '<div class="fee">' + feeTxt(id) + '</div>' : '') +
       (ms.length ? ms.map(m => '<div class="days"><em>' + m + '월</em>' + k.iso.filter(x => +x.slice(5, 7) === m).map(x => '<span>' + esc(fmt(x)) + '</span>').join('') + '</div>').join('') : '<div class="days"><span>날짜 없음</span></div>') + '</div>';
   }
 
@@ -95,7 +118,7 @@
     const all = S.state.classes.map(c => S.CL[c.id]);
     const inMon = c => o.mon === 'all' || TM[c.term].indexOf(+o.mon) >= 0;
     const shown = c => o.filter === 'all' || c.g === o.filter;
-    const cnt = c => o.mon === 'all' ? TM[c.term].map(m => (c.term === 'both' ? m + '월 ' : '') + inM(c.id, m) + '회').join(' · ') : inM(c.id, +o.mon) + '회';
+    const cnt = c => c.g === 'cert' ? CERT_CNT : o.mon === 'all' ? TM[c.term].map(m => (c.term === 'both' ? m + '월 ' : '') + inM(c.id, m) + '회').join(' · ') : inM(c.id, +o.mon) + '회';
     const list = all.filter(inMon);
     /* 여러 요일에 수업하는 반은 첫 요일에만 자세히 보여 주고, 나머지 요일에는 '같은 반' 표시만 해요 */
     const first = c => WORDER.find(d => c.days.indexOf(d) >= 0);
@@ -122,11 +145,11 @@
     }).join('');
     $(o.tbl + ' tbody').innerHTML = list.map(c => {
       const nm = '<b class="nmb" style="--c:' + (GC[c.g] || GC.use) + '"><i></i>' + esc(c.n) + '</b>';
-      return '<tr' + (shown(c) ? '' : ' hidden') + '><td class="nm" data-l="반">' + (o.edit ? '<button type="button" class="btn btn-link p-0 text-start" data-edit="' + esc(c.id) + '">' + nm + '</button>' : nm) + (c.hl ? '<br>' + hlHTML(c.hl) : '') + (c.note ? '<span class="tnote">' + esc(c.note) + '</span>' : '') + '</td><td data-l="기간">' + tagHTML(c.term) + '</td><td data-l="대상">' + esc(c.who) + '</td><td class="tm" data-l="요일·시간">' + esc(c.day) + ' ' + esc(c.t) + '</td><td class="cn" data-l="횟수">' + c.d.length + '회' + (c.cap ? '<br><small class="text-secondary">정원 ' + c.cap + '명</small>' : '') + (c.fee && (o.edit || showFee()) ? '<br><small class="fee">교육비 ' + won(c.fee) + (o.edit && !showFee() ? ' (학부모 화면 비공개)' : '') + '</small>' : (o.edit ? '<br><small class="text-secondary">교육비 미입력</small>' : '')) + '</td><td class="dt" data-l="수업 날짜">' + (c.d.length ? c.d.map(esc).join(', ') : '날짜 없음') + '</td></tr>';
+      return '<tr' + (shown(c) ? '' : ' hidden') + '><td class="nm" data-l="반">' + (o.edit ? '<button type="button" class="btn btn-link p-0 text-start" data-edit="' + esc(c.id) + '">' + nm + '</button>' : nm) + (c.hl ? '<br>' + hlHTML(c.hl) : '') + (c.note ? '<span class="tnote">' + esc(c.note) + '</span>' : '') + '</td><td data-l="기간">' + tagHTML(c.term) + '</td><td data-l="대상">' + esc(c.who) + '</td><td class="tm" data-l="요일·시간">' + esc(c.day) + ' ' + esc(c.t) + '</td><td class="cn" data-l="횟수">' + cntOf(c.id) + (c.cap ? '<br><small class="text-secondary">정원 ' + c.cap + '명</small>' : '') + (c.fee && (o.edit || showFee()) ? '<br><small class="fee">교육비 ' + won(c.fee) + (o.edit && !showFee() ? ' (학부모 화면 비공개)' : '') + '</small>' : (o.edit ? '<br><small class="text-secondary">교육비 미입력</small>' : '')) + '</td><td class="dt" data-l="수업 날짜">' + (c.d.length ? c.d.map(esc).join(', ') : '날짜 없음') + '</td></tr>';
     }).join('') || '<tr><td colspan="6" class="text-secondary">이 조건에 맞는 반이 없어요.</td></tr>';
     const sp = [...new Set(all.filter(c => c.term !== 'both').map(c => (ST[c.st] && c.st !== 'start') ? ST[c.st].n : c.n))].join('·');
     const bd = dayLabel([...new Set(all.filter(c => c.term === 'both').flatMap(c => c.days))]);
-    if (o.note && $(o.note)) $(o.note).textContent = [bd ? bd + ' 반은 1월부터 2월까지 이어져요.' : '', sp ? sp + '은 1월반과 2월반을 따로 운영해요.' : '', all.some(c => c.days.length > 1) ? '월·수처럼 요일이 여러 개인 반은 한 반이고, 횟수는 모든 요일을 합친 수예요.' : ''].filter(Boolean).join(' ');
+    if (o.note && $(o.note)) $(o.note).textContent = [bd ? bd + ' 반은 1월부터 2월까지 이어져요.' : '', sp ? sp + '은 1월반과 2월반을 따로 운영해요.' : '', all.some(c => c.days.length > 1) ? '월·수처럼 요일이 여러 개인 반은 한 반이고, 횟수는 모든 요일을 합친 수예요.' : '', all.some(c => c.g === 'cert') ? '자격증 준비반은 자격증 종류에 따라 준비 횟수가 정해져요.' : ''].filter(Boolean).join(' ');
     if (o.hol && $(o.hol)) $(o.hol).textContent = '수업 날짜는 휴강일(' + S.state.holidays.map(x => (x.t && x.t !== x.f ? md(x.f) + '~' + md(x.t) : md(x.f)) + ' ' + (x.l || '휴강')).join(', ') + ')을 뺀 실제 수업일이에요.';
   }
 
@@ -213,5 +236,5 @@
   }
   const copyText = async txt => { try { await navigator.clipboard.writeText(txt); return true; } catch (e) { return false; } };
 
-  window.WS = { CFG, DEMO, DEMO_PW, $, esc, W, WORDER, pad, toD, isoOf, addDay, wdOf, md, fmt, dayLabel, okIso, LOGO, LN, GC, GN2, TL, TM, ST, STATUS, S, derive, CLx, hr, months, per, perTxt, clash, freeAny, freeTxt, stDays, stW, inM, termCnt, pairOf, won, showFee, feeTxt, left, isFull, tagHTML, hlHTML, noteHTML, seatHTML, slotHTML, renderTT, call, loadPublic, validState, toast, navToggle, demoBanner, copyText, ls };
+  window.WS = { CFG, DEMO, DEMO_PW, $, esc, W, WORDER, pad, toD, isoOf, addDay, wdOf, md, fmt, dayLabel, okIso, LOGO, LN, GC, GN2, TL, TM, ST, STATUS, S, derive, CLx, hr, months, per, perTxt, clash, freeAny, freeTxt, stDays, stW, inM, termCnt, CERT_CNT, isCert, cntOf, gNo, gradeRange, canTake, pairOf, won, showFee, feeTxt, left, isFull, tagHTML, hlHTML, noteHTML, seatHTML, slotHTML, renderTT, call, loadPublic, validState, toast, navToggle, demoBanner, copyText, ls };
 })();
