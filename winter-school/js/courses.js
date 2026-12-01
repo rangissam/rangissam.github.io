@@ -32,7 +32,9 @@
     itq: { n: 'ITQ', l: ['한글·엑셀·파워포인트 중 한 과목을 골라 준비', '기출 유형을 제한 시간 안에 완성하는 연습', '2027년 시험은 2월 13일(토)·28일(일) 예정이에요. 공지가 나오면 다시 안내해요.'] },
     cos: { n: 'COS (블록코딩)', l: ['엔트리·스크래치로 보는 10문제 실기 시험', '시험 유형 익히기 → 기출 연습 → 실전 모의시험', '우리 원에서 응시하고, 끝나면 바로 점수 확인'] },
     cospro: { n: 'COS Pro 파이썬 2급', l: ['50분 10문제, 1,000점 만점에 600점 이상 합격', '시험 유형 익히기 → 기출 풀이 → 실전 모의시험', '우리 원에서 응시하고, 끝나면 바로 점수 확인'] },
-    khl: { n: '컴퓨터활용능력 2급', l: ['필기: 컴퓨터 일반·스프레드시트 일반, 40문항 40분', '실기: 엑셀 (MS Office 2021), 40분, 70점 이상 합격', '필기에 먼저 합격한 뒤 실기에 응시'] }
+    khl: { n: '컴퓨터활용능력 2급', l: ['필기: 컴퓨터 일반·스프레드시트 일반, 40문항 40분', '실기: 엑셀 (MS Office 2021), 40분, 70점 이상 합격', '필기에 먼저 합격한 뒤 실기에 응시'] },
+    pgm: { n: '프로그래밍기능사', l: ['2026년부터 정보처리기능사가 이름과 출제기준을 바꿔 새로 시작한 국가기술자격', '필기 합격 후 실기: C·Java·파이썬 코드 읽기, SQL, 유닉스/리눅스', '필기·실기 모두 연 4회 시험'] },
+    net: { n: '네트워크관리사 2급', l: ['한국정보통신자격협회(ICQA) 국가공인 자격, 2급 필기는 응시 제한 없음', '필기 합격 후 2년 안에 실기: 케이블 제작·작업형·단답형·선택형', '2급은 연 4회 시험'] }
   };
   const APP = {
     base: ['원하는 기능을 AI에게 단계별로 설명해 공부 도우미 웹앱 만들기', '만든 웹앱을 직접 써 보며 고칠 점 찾기', '결과물: 단어장이나 공부 계획표 웹앱 1개'],
@@ -59,7 +61,7 @@
     if (c.st === 'py') return { kind: 'lv', n: '파이썬', base: PY.base, adv: PY.adv, why: WHY.py };
     if (c.st === 'app') return { kind: 'lv', n: '학습비서 웹앱', base: APP.base, adv: APP.adv, why: WHY.make };
     if (c.st === 'vibe') return { kind: 'lv', n: '바이브코딩', base: VIBE.base, adv: VIBE.adv, why: WHY.make };
-    if (c.st === 'cert') return { kind: 'cert', certs: ['itq', 'cos', 'cospro', 'khl'].map(k => Object.assign({ k }, CERT[k])), note: CERT_NOTE };
+    if (c.st === 'cert') return { kind: 'cert', certs: ['itq', 'cos', 'cospro', 'khl', 'pgm', 'net'].map(k => Object.assign({ k }, CERT[k])), note: CERT_NOTE };
     return null;
   }
   window.WS_COURSES = { TOOL_PICK, TOOL, BLK, INFO, PY, CERT, APP, VIBE, WHY, CERT_NOTE, CERT_PICK, contentOf };
