@@ -379,3 +379,6 @@ div.fee { margin-top: 2px; font-size: 14px; }
 .home-final { text-align: center; margin: 56px 0 8px; }
 .home-final h2 { font-size: clamp(22px, 3vw, 30px); font-weight: 700; }
 .home-final p { color: var(--ink-3); }
+
+/* 카카오톡 상담 버튼: 카카오 노란색 (주소가 카카오톡인 버튼에 자동 적용) */
+a.btn[href*="kakao.com"], .btn-kakao { --bs-btn-color: #191919; --bs-btn-bg: #FEE500; --bs-btn-border-color: #FEE500; --bs-btn-hover-color: #191919; --bs-btn-hover-bg: #F4DC00; --bs-btn-hover-border-color: #F4DC00; --bs-btn-active-color: #191919; --bs-btn-active-bg: #E6CF00; --bs-btn-active-border-color: #E6CF00; font-weight: 700; }
