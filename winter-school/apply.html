@@ -74,7 +74,7 @@
 
         <h2 class="h5 fw-bold mt-4 mb-1">3. 듣고 싶은 반 <span class="req">*</span></h2>
         <p class="small text-secondary mb-0">여러 반을 함께 고를 수 있어요. 활용반·블록코딩반은 1월반과 2월반이 따로 있어요.</p>
-        <div id="classList" class="cls-pick"><p class="text-secondary mt-3">반 목록을 불러오는 중이에요…</p></div>
+        <div id="classList" class="cls-pick"><p class="text-secondary mt-3" data-boot="wait">반 목록을 불러오는 중이에요…</p></div>
 
         <h2 class="h5 fw-bold mt-4">4. 문의 사항 <span class="text-secondary fw-normal small">(선택)</span></h2>
         <textarea class="form-control" id="fMemo" name="memo" rows="3" maxlength="500" placeholder="아이 수준, 궁금한 점, 상담 가능한 시간 등을 적어 주세요."></textarea>
@@ -133,6 +133,29 @@
   </div>
 </footer>
 
+<script>
+/* 스크립트 파일을 못 읽거나 오류가 나면 '불러오는 중'에 멈추지 않고 원인을 화면에 보여 줘요 */
+(function () {
+  var done = false;
+  function show(msg) {
+    var el = document.querySelector('[data-boot]');
+    if (done || !el) return;
+    done = true;
+    el.hidden = false;
+    if (el.getAttribute('data-boot') === 'wait') el.className = 'alert alert-warning mt-3 mb-0 small';
+    el.textContent = msg;
+  }
+  window.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t.tagName === 'SCRIPT') { show('파일을 불러오지 못했어요: ' + t.getAttribute('src') + ' — 저장소에 이 파일이 같은 폴더·같은 이름으로 올라가 있는지 확인해 주세요.'); return; }
+    var f = (e.filename || '').split('/').pop().split('?')[0];
+    show('화면을 준비하다 오류가 났어요' + (f ? ' (' + f + ' ' + e.lineno + '번째 줄)' : '') + ': ' + (e.message || '') +
+      (f === 'config.js' ? ' — GAS_URL 주소가 작은따옴표(\') 안에 들어 있는지, 줄 끝에 쉼표가 있는지 확인해 주세요.' : ''));
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) { show('화면을 준비하다 오류가 났어요: ' + ((e.reason && e.reason.message) || e.reason)); });
+  setTimeout(function () { var el = document.querySelector('[data-boot="wait"]'); if (el) show('시간표를 아직 불러오지 못했어요. 새로고침해도 그대로라면 카카오톡으로 알려 주세요.'); }, 20000);
+})();
+</script>
 <script src="js/config.js"></script>
 <script src="js/data.js"></script>
 <script src="js/core.js"></script>
