@@ -97,22 +97,28 @@
     const shown = c => o.filter === 'all' || c.g === o.filter;
     const cnt = c => o.mon === 'all' ? TM[c.term].map(m => (c.term === 'both' ? m + '월 ' : '') + inM(c.id, m) + '회').join(' · ') : inM(c.id, +o.mon) + '회';
     const list = all.filter(inMon);
-    const chip = c => {
-      const tag = o.edit ? 'button' : 'div';
-      return '<' + tag + (o.edit ? ' type="button" data-edit="' + esc(c.id) + '" title="눌러서 수정"' : '') + ' class="tc" style="--c:' + (GC[c.g] || GC.use) + '"' + (shown(c) ? '' : ' hidden') + '><b><i></i>' + esc(c.n) + '</b>' + tagHTML(c.term) + ' ' + hlHTML(c.hl) + ' ' + seatHTML(c.id) + '<span>' + esc(c.t) + ' · ' + cnt(c) + '</span><span class="p">' + esc(c.who || '대상 미정') + '</span></' + tag + '>';
+    /* 여러 요일에 수업하는 반은 첫 요일에만 자세히 보여 주고, 나머지 요일에는 '같은 반' 표시만 해요 */
+    const first = c => WORDER.find(d => c.days.indexOf(d) >= 0);
+    const chip = (c, d) => {
+      const tag = o.edit ? 'button' : 'div', multi = c.days.length > 1, again = multi && d != null && d !== first(c);
+      const open = '<' + tag + (o.edit ? ' type="button" data-edit="' + esc(c.id) + '" title="눌러서 수정"' : '') + ' class="tc' + (again ? ' again' : '') + '" style="--c:' + (GC[c.g] || GC.use) + (again ? ';border-style:dashed;background:#fff' : '') + '"' + (shown(c) ? '' : ' hidden') + '>';
+      if (again) return open + '<b><i></i>' + esc(c.n) + '</b><span>' + W[first(c)] + '요일 반과 같은 반이에요</span><span class="p">' + esc(c.day) + ' 주 ' + c.days.length + '회 수업</span></' + tag + '>';
+      return open + '<b><i></i>' + esc(c.n) + '</b>' + tagHTML(c.term) + ' ' + hlHTML(c.hl) + ' ' + seatHTML(c.id) +
+        (multi ? '<span><strong>' + esc(c.day) + ' 주 ' + c.days.length + '회 · ' + (o.mon !== 'all' ? '모두 ' : '') + cnt(c) + '</strong></span><span>' + esc(c.t) + '</span>' : '<span>' + esc(c.t) + ' · ' + cnt(c) + '</span>') +
+        '<span class="p">' + esc(c.who || '대상 미정') + '</span></' + tag + '>';
     };
     const slots = [...new Set(list.map(c => c.s))].sort();
     let h = '<div></div>' + WORDER.map(d => '<div class="wh' + (d === 0 || d === 6 ? ' we' : '') + '">' + W[d] + '</div>').join('');
     slots.forEach(s => {
       h += '<div class="wt">' + esc(s) + '</div>';
-      WORDER.forEach(d => { h += '<div class="wc">' + list.filter(c => c.s === s && c.days.indexOf(d) >= 0).map(chip).join('') + '</div>'; });
+      WORDER.forEach(d => { h += '<div class="wc">' + list.filter(c => c.s === s && c.days.indexOf(d) >= 0).map(c => chip(c, d)).join('') + '</div>'; });
     });
     if (!slots.length) h += '<div class="wt"></div><div class="wc" style="grid-column:2/-1"><p class="text-secondary m-0">이 달에는 수업이 없어요.</p></div>';
     $(o.wk).innerHTML = h;
     $(o.dl).innerHTML = WORDER.map(d => {
       const cs = list.filter(c => c.days.indexOf(d) >= 0).sort((a, b) => a.s < b.s ? -1 : 1);
       if (!cs.length) return '';
-      return '<div class="dlr"' + (cs.some(shown) ? '' : ' hidden') + '><b' + (d === 0 || d === 6 ? ' class="we"' : '') + '>' + W[d] + '</b><div class="cs">' + cs.map(chip).join('') + '</div></div>';
+      return '<div class="dlr"' + (cs.some(shown) ? '' : ' hidden') + '><b' + (d === 0 || d === 6 ? ' class="we"' : '') + '>' + W[d] + '</b><div class="cs">' + cs.map(c => chip(c, d)).join('') + '</div></div>';
     }).join('');
     $(o.tbl + ' tbody').innerHTML = list.map(c => {
       const nm = '<b class="nmb" style="--c:' + (GC[c.g] || GC.use) + '"><i></i>' + esc(c.n) + '</b>';
@@ -120,7 +126,7 @@
     }).join('') || '<tr><td colspan="6" class="text-secondary">이 조건에 맞는 반이 없어요.</td></tr>';
     const sp = [...new Set(all.filter(c => c.term !== 'both').map(c => (ST[c.st] && c.st !== 'start') ? ST[c.st].n : c.n))].join('·');
     const bd = dayLabel([...new Set(all.filter(c => c.term === 'both').flatMap(c => c.days))]);
-    if (o.note && $(o.note)) $(o.note).textContent = [bd ? bd + ' 반은 1월부터 2월까지 이어져요.' : '', sp ? sp + '은 1월반과 2월반을 따로 운영해요.' : ''].filter(Boolean).join(' ');
+    if (o.note && $(o.note)) $(o.note).textContent = [bd ? bd + ' 반은 1월부터 2월까지 이어져요.' : '', sp ? sp + '은 1월반과 2월반을 따로 운영해요.' : '', all.some(c => c.days.length > 1) ? '월·수처럼 요일이 여러 개인 반은 한 반이고, 횟수는 모든 요일을 합친 수예요.' : ''].filter(Boolean).join(' ');
     if (o.hol && $(o.hol)) $(o.hol).textContent = '수업 날짜는 휴강일(' + S.state.holidays.map(x => (x.t && x.t !== x.f ? md(x.f) + '~' + md(x.t) : md(x.f)) + ' ' + (x.l || '휴강')).join(', ') + ')을 뺀 실제 수업일이에요.';
   }
 
