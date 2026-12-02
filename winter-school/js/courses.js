@@ -15,6 +15,16 @@
       base: ['윈도우 11 파일·폴더 정리와 타자', '인터넷 검색 기초, 안전한 계정과 피싱 문자 구별', '결과물: 우리 동네 소개 카드 (출처 표기)'],
       adv: ['고급 검색과 진짜 정보 가려내기', '저작권과 무료 자료, AI 답 검증하기', '결과물: 디지털 안전 가이드북'] }
   };
+  /* 수행평가 대비반: 학교급별 배우는 내용 (e = 초등, mh = 중·고등) */
+  TOOL.ppt.e = { base: ['슬라이드 만들기와 기본 편집', '글자 입력 및 서식 꾸미기', '그림·도형 삽입하기', '나만의 주제 발표자료 만들기'], adv: ['다양한 도형과 이미지 활용', '표와 스마트아트로 정보 정리', '애니메이션과 화면 전환 효과', '나만의 소개 및 주제 발표자료 완성'] };
+  TOOL.ppt.mh = { base: ['슬라이드 구성과 레이아웃 설계', '텍스트·이미지·도형 편집', '표와 차트를 활용한 자료 정리', '발표자료 제작 및 기본 디자인'], adv: ['주제에 맞는 발표 스토리 구성', '데이터 시각화 및 인포그래픽 제작', '디자인 통일성과 가독성 향상', '수행평가 및 프로젝트 발표자료 완성'] };
+  TOOL.ppt.base = TOOL.ppt.mh.base; TOOL.ppt.adv = TOOL.ppt.mh.adv;
+  TOOL.hwp.e = { base: ['문서 작성과 글자 꾸미기', '문단 정렬 및 줄 간격 조절', '그림과 표 삽입하기', '간단한 소개문 및 안내문 작성'], adv: ['표를 활용한 정보 정리', '그림과 글상자로 문서 꾸미기', '페이지 설정과 문서 편집', '독서록·체험학습 보고서 완성'] };
+  TOOL.hwp.mh = { base: ['문서 편집 및 서식 설정', '문단·쪽·여백 설정', '표와 이미지 활용', '보고서 기본 양식 작성'], adv: ['스타일과 개요를 활용한 문서 구성', '표·캡션·각주 활용', '목차 및 페이지 번호 설정', '수행평가 및 탐구보고서 완성'] };
+  TOOL.hwp.base = TOOL.hwp.mh.base; TOOL.hwp.adv = TOOL.hwp.mh.adv;
+  TOOL.xls.e = { base: ['셀과 행·열 이해하기', '데이터 입력 및 표 만들기', '셀 서식과 테두리 꾸미기', '간단한 합계 계산하기'], adv: ['SUM·AVERAGE 함수 활용', '자동 채우기와 데이터 정리', '표와 차트 만들기', '생활 속 데이터 정리'] };
+  TOOL.xls.mh = { base: ['데이터 입력과 표 서식 설정', '상대·절대 참조 이해하기', 'SUM·AVERAGE·MAX·MIN 함수', '데이터 정렬 및 필터 활용'], adv: ['IF·COUNTIF·SUMIF 함수 활용', '조건부 서식 및 데이터 분석', '차트와 그래프를 활용한 시각화', '통계 및 실생활 데이터 분석 보고서'] };
+  TOOL.xls.base = TOOL.xls.mh.base; TOOL.xls.adv = TOOL.xls.mh.adv;
   const BLK = {
     base: ['엔트리로 이동·반복·조건·신호·변수 익히기', 'AI에게 게임 아이디어를 묻고 검색으로 비교하기', '결과물: 피하기 미니 게임'],
     adv: ['게임 규칙 설계, 리스트와 복제본', '엔트리 인공지능 블록 (번역·읽어주기·음성 인식)', '결과물: 교과 연계 AI 퀴즈 게임']
@@ -56,7 +66,12 @@
   /* 반에 맞는 내용 고르기 */
   function contentOf(c) {
     if (!c) return null;
-    if (c.st === 'use') return { kind: 'tool', tools: ['ppt', 'hwp', 'xls'].map(k => Object.assign({ k }, TOOL[k])) };
+    if (c.st === 'use') {
+      const r = window.WS && WS.gradeRange ? WS.gradeRange(Object.assign({}, c, { who: String(c.who || '').replace(/\([^)]*\)/g, '') })) : [1, 12]; /* '(초6 가능)' 같은 괄호는 빼고 학교급 판단 */
+      const lv = r[1] <= 6 ? 'e' : r[0] >= 7 ? 'mh' : '';
+      return { kind: 'tool', lv, tools: ['ppt', 'hwp', 'xls'].map(k => { const T = TOOL[k], L = lv ? T[lv] : null;
+        return L ? { k, n: T.n, base: L.base, adv: L.adv } : { k, n: T.n, base: T.e.base.concat(T.mh.base), adv: T.e.adv.concat(T.mh.adv), both: [T.e, T.mh] }; }) };
+    }
     if (c.st === 'blk') return (/수행평가/.test(c.hl || '') || /정보/.test(c.n || '')) ? { kind: 'lv', n: '정보 수행평가', base: INFO.base, adv: INFO.adv } : { kind: 'lv', n: '블록코딩', base: BLK.base, adv: BLK.adv };
     if (c.st === 'py') return { kind: 'lv', n: '파이썬', base: PY.base, adv: PY.adv, why: WHY.py };
     if (c.st === 'app') return { kind: 'lv', n: '학습비서 웹앱', base: APP.base, adv: APP.adv, why: WHY.make };

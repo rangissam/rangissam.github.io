@@ -38,12 +38,14 @@
   }
 
   const list = a => '<ul>' + a.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
-  const lv2 = (b, a) => '<div class="lvs"><div class="lvc"><p class="lvh"><b>입문 단계</b></p>' + list(b) + '</div><div class="lvc"><p class="lvh"><b>활용 단계</b></p>' + list(a) + '</div></div>';
+  const NUM = '①②③④⑤⑥⑦⑧';
+  const nlist = a => '<ul class="list-unstyled mb-0">' + a.map((x, i) => '<li class="mb-1">' + NUM[i] + ' ' + esc(x) + '</li>').join('') + '</ul>';
+  const lv2 = (b, a, n) => { const f = n ? nlist : list; return '<div class="lvs"><div class="lvc"><p class="lvh"><b>입문 단계</b></p>' + f(b) + '</div><div class="lvc"><p class="lvh"><b>활용 단계</b></p>' + f(a) + '</div></div>'; };
   function contentHTML(ct) {
     if (!ct) return '';
     if (ct.kind === 'lv') return '<p class="cur-st">배우는 내용</p>' + lv2(ct.base, ct.adv) + (ct.why ? '<p class="cur-why">' + esc(ct.why) + '</p>' : '');
     if (ct.kind === 'tool') return '<p class="cur-st">배우는 내용</p><p class="cur-sub"><b>학교 수행평가 준비 - 파워포인트, 한글, 엑셀</b><br>세 프로그램 중 골라서 내 수준에 맞춰 배워요. 눌러서 펼쳐 보세요.</p>' +
-      ct.tools.map((t, i) => '<details class="cur-d"' + (i ? '' : ' open') + '><summary>' + esc(t.n) + '</summary>' + lv2(t.base, t.adv) + '</details>').join('');
+      ct.tools.map((t, i) => '<details class="cur-d"' + (i ? '' : ' open') + '><summary>' + esc(t.n) + '</summary>' + (t.both ? '<p class="cur-sub mt-2"><b>초등</b></p>' + lv2(t.both[0].base, t.both[0].adv, 1) + '<p class="cur-sub mt-2"><b>중·고등</b></p>' + lv2(t.both[1].base, t.both[1].adv, 1) : lv2(t.base, t.adv, 1)) + '</details>').join('');
     if (ct.kind === 'cert') return '<p class="cur-st">준비하는 자격증</p><p class="cur-cnote">' + esc(ct.note) + '</p><div class="lvs">' +
       ct.certs.map(x => '<div class="lvc"><p class="lvh"><b>' + esc(x.n) + '</b></p>' + list(x.l) + '</div>').join('') + '</div>';
     return '';
