@@ -168,8 +168,8 @@
   const toolText = () => TOOL_PICK.filter(x => toolSel.has(x)).join(', ');
 
   /* ---------- 자격증반: 준비할 자격증 (꼭 골라야 해요) ---------- */
-  const CERT_PICK = (window.WS_COURSES && window.WS_COURSES.CERT_PICK) || ['ITQ 한글', 'ITQ 엑셀', 'ITQ 파워포인트', 'COS (블록코딩)', 'COS Pro 파이썬 2급', '컴퓨터활용능력 2급'];
-  const CERT_FROM = { cos: 'COS (블록코딩)', cospro: 'COS Pro 파이썬 2급', khl: '컴퓨터활용능력 2급' };
+  const CERT_PICK = (window.WS_COURSES && window.WS_COURSES.CERT_PICK) || ['ITQ 한글', 'ITQ 엑셀', 'ITQ 파워포인트', 'COS 1급~4급 (블록코딩)', 'COS Pro 파이썬 1급~3급', '컴퓨터활용능력 2급'];
+  const CERT_FROM = { cos: 'COS 1급~4급 (블록코딩)', cospro: 'COS Pro 파이썬 1급~3급', khl: '컴퓨터활용능력 2급' };
   const certSel = new Set();
   function certBox() {
     let b = $('#certBox');
