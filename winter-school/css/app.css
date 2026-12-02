@@ -407,3 +407,9 @@ a.btn[href*="kakao.com"], .btn-kakao { --bs-btn-color: #191919; --bs-btn-bg: #FE
 
 .reg-top { border: 2px solid #f3c3ae; background: #fffaf7; }
 .reg-top .cur-d { background: #fff; }
+
+/* 결제 방법 */
+.pay-box{margin-top:.75rem;padding:1rem 1.1rem;border:1px solid #f3d3c4;border-radius:.75rem;background:#fff8f4}
+.pay-h{font-weight:800;color:#8a5442;margin:0 0 .5rem}
+.pay-dl{display:grid;grid-template-columns:5.5rem 1fr;gap:.35rem .5rem;margin:0}
+.pay-dl dt{font-weight:600;color:#86685b}.pay-dl dd{margin:0}

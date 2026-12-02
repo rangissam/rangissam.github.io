@@ -72,16 +72,45 @@
     if (showFee() && cs.some(c => c.fee)) h += '<div class="fee-total">교육비 합계 <b>' + won(cs.reduce((a, c) => a + c.fee, 0)) + '</b></div>';
     return h;
   }
+  /* 결제 방법 */
+  const payNow = () => { const r = document.querySelector('input[name="pay"]:checked'); return r ? r.value : ''; };
+  function payTag() {
+    const m = payNow(), rc = val('#fReceipt');
+    return '[결제 방법: ' + m + (m === '계좌이체' && rc ? ' / 현금영수증: ' + rc : '') + ']';
+  }
+  const askWithPay = () => { const a = val('#fMemo'); return payTag() + (a ? ' ' + a : ''); };
+  function payCheck() {
+    if (payNow()) return true;
+    showErr('결제 방법(계좌이체·비대면 카드결제)을 골라 주세요.'); $('#payMethod').scrollIntoView({ block: 'center', behavior: 'smooth' }); return false;
+  }
+  function payDone() {
+    const m = payNow(), el = $('#donePay'); if (!el) return;
+    el.innerHTML = m === '계좌이체'
+      ? '<div class="pay-box"><p class="pay-h">🏦 계좌이체로 결제해 주세요</p><dl class="pay-dl"><dt>은행</dt><dd>SC제일은행</dd><dt>계좌번호</dt><dd><b>243-20-156687</b></dd><dt>예금주</dt><dd>하승아</dd><dt>입금 기한</dt><dd class="text-danger fw-bold">접수 후 24시간 이내</dd></dl></div>'
+      : '<div class="pay-box"><p class="pay-h">💳 비대면 카드결제</p><p class="small mb-0">카카오톡 결제선생으로 결제 링크를 보내 드려요. 받은 뒤 24시간 안에 결제해 주세요.</p></div>';
+  }
+  function payInit() {
+    document.querySelectorAll('input[name="pay"]').forEach(r => r.addEventListener('change', () => {
+      $('#payBankBox').hidden = payNow() !== '계좌이체'; $('#payCardBox').hidden = payNow() !== '비대면 카드결제';
+    }));
+    const cp = $('#payCopy');
+    if (cp) cp.addEventListener('click', () => {
+      const t = $('#payAcc').textContent;
+      const ok = () => { cp.textContent = '복사됨 ✓'; setTimeout(() => { cp.textContent = '복사'; }, 2000); };
+      if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, () => {}); else ok();
+    });
+  }
   async function submitRegular(base) {
     const cs = regCourses(), xs = regSlots(), tool = regTool();
     if (!cs.length) { showErr('원하는 과정을 하나 이상 골라 주세요.'); $('#regPanel').scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
     if (cs.some(c => c.pick) && !tool) { showErr('수행평가 대비에서 배울 프로그램(파워포인트·한글·엑셀)을 골라 주세요.'); $('#regPanel').scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
     if (!xs.length) { showErr('수업 가능한 시간을 하나 이상 골라 주세요.'); document.querySelector('#regPanel .rs').scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    if (!payCheck()) return;
     if (!$('#fAgree').checked) { showErr('개인정보 수집·이용에 동의해 주세요.'); $('#fAgree').focus(); return; }
     showErr('');
     const etc = val('#rEtc');
     const label = '[정규 시간 신청] ' + cs.map(c => c.n + (c.cnt ? '(' + c.cnt + '회)' : '') + (c.pick && tool ? ' [배울 프로그램: ' + tool + ']' : '')).join(', ') + ' / 수업 시간: ' + xs.map(WS.regSlotTxt).join(', ') + (etc ? ' / 다른 가능 시간: ' + etc : '');
-    const data = { kind: 'regular', name: base.name, grade: base.grade, school: val('#fSchool'), guardian: val('#fGuardian'), phone: fmtPhone(base.phone), courses: cs.map(c => c.id), slots: xs.map(x => x.id), tool, label, ask: val('#fMemo'), agree: true, website: val('#fWebsite') };
+    const data = { kind: 'regular', name: base.name, grade: base.grade, school: val('#fSchool'), guardian: val('#fGuardian'), phone: fmtPhone(base.phone), courses: cs.map(c => c.id), slots: xs.map(x => x.id), tool, label, pay: payNow(), ask: askWithPay(), agree: true, website: val('#fWebsite') };
     const btn = $('#submitBtn');
     btn.disabled = true; btn.textContent = '접수하는 중…';
     try {
@@ -93,6 +122,7 @@
           cs.map(c => '<li class="list-group-item">정규 ' + esc(c.n) + (c.cnt ? ' <span class="text-secondary small">' + c.cnt + '회</span>' : '') + (c.pick && tool ? '<br><small class="fw-bold">배울 프로그램: ' + esc(tool) + '</small>' : '') + '</li>').join('') +
           '<li class="list-group-item"><b>수업 시간</b> ' + esc(xs.map(WS.regSlotTxt).join(', ')) + (etc ? '<br><small class="text-secondary">다른 가능 시간: ' + esc(etc) + '</small>' : '') + '</li></ul>' +
           '<div class="alert alert-info mt-3 mb-0">정규 시간 신청이에요. 확인 후 수업 시작 날짜를 연락드리겠습니다.</div>';
+        payDone();
         $('#doneCard').hidden = false;
         $('#doneCard').scrollIntoView({ block: 'start', behavior: 'smooth' });
         return;
@@ -238,6 +268,7 @@
       showErr(certSel.has('기타') && !val('#certEtc') ? '기타 자격증 이름을 적어 주세요.' : '자격증 준비반을 고르셨어요. 준비할 자격증을 골라 주세요.');
       $('#certBox').scrollIntoView({ block: 'center', behavior: 'smooth' }); return;
     }
+    if (!payCheck()) return;
     if (!$('#fAgree').checked) { showErr('개인정보 수집·이용에 동의해 주세요.'); $('#fAgree').focus(); return; }
     showErr('');
     const lab = id => S.CL[id].nm + ' (' + S.CL[id].day + ' ' + S.CL[id].t + ')' + (WS.isCert(id) && cert ? ' [준비 자격증: ' + cert + ']' : '') + (isUse(id) && tool ? ' [배울 프로그램: ' + tool + ']' : '');
@@ -245,7 +276,7 @@
     const data = {
       name, grade, school: val('#fSchool'), guardian: val('#fGuardian'), phone: fmtPhone(phone),
       ids, classes: ids.map(lab).join(', '), labels: Object.fromEntries(ids.map(id => [id, lab(id)])), cert: certIds(ids).length ? cert : '', tool: useIds(ids).length ? tool : '',
-      pick: pick && pick.text ? pick.text : '', ask: val('#fMemo'), agree: true, website: val('#fWebsite')
+      pick: pick && pick.text ? pick.text : '', pay: payNow(), ask: askWithPay(), agree: true, website: val('#fWebsite')
     };
     const btn = $('#submitBtn');
     btn.disabled = true; btn.textContent = '접수하는 중…';
@@ -259,6 +290,7 @@
           '<ul class="list-group">' + '<li class="list-group-item"><b>학생</b> ' + esc(name) + ' (' + esc(grade) + ')</li>' +
           ids.map(id => '<li class="list-group-item">' + esc(S.CL[id].nm) + (wait.indexOf(id) >= 0 ? ' <span class="badge text-bg-warning">대기</span>' : '') + ' <span class="text-secondary small">' + esc(S.CL[id].day + ' ' + S.CL[id].t) + '</span>' + (WS.isCert(id) && cert ? '<br><small class="fw-bold">준비 자격증: ' + esc(cert) + '</small>' : '') + (isUse(id) && tool ? '<br><small class="fw-bold">배울 프로그램: ' + esc(tool) + '</small>' : '') + '</li>').join('') + '</ul>' +
           (wait.length ? '<div class="alert alert-warning mt-3 mb-0"><b>대기 접수:</b> ' + esc(wait.map(id => S.CL[id] ? S.CL[id].nm : id).join(', ')) + '<br>미결제자가 생기면 바로 연락 드리겠습니다.</div>' : '');
+        payDone();
         $('#doneCard').hidden = false;
         WS.ls.set('ws27-pick', null);
         $('#doneCard').scrollIntoView({ block: 'start', behavior: 'smooth' });
@@ -277,7 +309,7 @@
   }
 
   async function start() {
-    WS.navToggle(); WS.demoBanner();
+    WS.navToggle(); WS.demoBanner(); payInit();
     await WS.loadPublic();
     const pick = WS.ls.get('ws27-pick', null);
     if (pick && pick.items && Date.now() - (pick.at || 0) < 1000 * 60 * 60 * 24 * 3) {
