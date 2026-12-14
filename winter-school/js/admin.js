@@ -61,9 +61,19 @@
   function filtered() {
     const q = $('#q').value.trim().toLowerCase(), fc = $('#fCls').value, fs = $('#fSt').value;
     return ROWS.filter(r => (!fc || (fc === '@reg' ? (r.ids || []).some(id => id.slice(0, 2) === 'R:') : (r.ids || []).indexOf(fc) >= 0)) && (!fs || r.status === fs) &&
-      (!q || [r.no, r.name, r.phone, r.school, r.guardian, r.classes].join(' ').toLowerCase().indexOf(q) >= 0));
+      (!q || [r.no, r.name, r.phone, r.school, r.guardian, r.classes, r.memo].join(' ').toLowerCase().indexOf(q) >= 0));
   }
-  function when(iso) { if (!iso) return ''; const d = new Date(iso); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function when(iso) { if (!iso) return ''; const d = new Date(iso); if (isNaN(d)) return String(iso); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  const tagOf = (re, s) => (re.exec(s || '') || [])[1] || '';
+  const RE_PAY = /\[결제 방법: ([^\]]+)\]/, RE_CERT = /\[준비 자격증: ([^\]]+)\]/, RE_TOOL = /\[배울 프로그램: ([^\]]+)\]/;
+  const clsName = id => S.CL[id] ? S.CL[id].nm : WS.regLabel(id);
+  /* 메모 기록: 서버 기록 + (기록이 생기기 전에 적어 둔) 기존 메모 */
+  function histOf(r) {
+    const h = (r.hist || []).slice().reverse();
+    if (r.memo && !h.some(x => x.kind === '메모' || x.kind === '기존 메모')) h.push({ at: r.upd || r.at, kind: '기존 메모', text: r.memo });
+    return h.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+  }
+  function lastNote(r) { const h = histOf(r).filter(x => x.kind === '메모' || x.kind === '기존 메모'); return h.length ? h[0] : null; }
   function renderRegs() {
     const okFee = ROWS.filter(r => r.status === '등록 확정').reduce((a, r) => a + feeOf(r), 0);
     $('#statusSum').innerHTML = '<span class="badge text-bg-dark fs-6">전체 ' + ROWS.length + '건</span>' + STATUS.map(s => { const n = ROWS.filter(r => r.status === s).length; return '<span class="badge ' + stBadge(s) + ' fs-6">' + s + ' ' + n + '</span>'; }).join('') + '<span class="badge text-bg-light border fs-6">등록 확정 교육비 합계 ' + won(okFee) + '</span>';
@@ -80,28 +90,138 @@
     const list = filtered();
     $('#regCount').textContent = list.length === ROWS.length ? '접수 ' + ROWS.length + '건' : '조건에 맞는 접수 ' + list.length + '건 / 전체 ' + ROWS.length + '건';
     $('#regBody').innerHTML = list.map(r => {
-      const cls = (r.ids || []).map(id => S.CL[id] ? '<span class="badge text-bg-light border me-1 mb-1">' + esc(S.CL[id].nm) + '</span>' : '<span class="badge text-bg-light border me-1 mb-1">' + esc(WS.regLabel(id)) + '</span>').join('');
+      const cls = (r.ids || []).map(id => '<span class="badge text-bg-light border me-1 mb-1">' + esc(clsName(id)) + '</span>').join('');
+      const pay = tagOf(RE_PAY, r.memoParent), cert = tagOf(RE_CERT, r.classes), tool = tagOf(RE_TOOL, r.classes);
+      const ln = lastNote(r), hn = histOf(r).length;
       return '<tr class="' + (r.status === '취소' ? 'st-cancel' : '') + '" data-no="' + esc(r.no) + '"><td class="text-nowrap"><b>' + esc(r.no) + '</b><br><small class="text-secondary">' + esc(when(r.at)) + '</small></td>' +
-        '<td><b>' + esc(r.name) + '</b> <span class="text-secondary">' + esc(r.grade) + '</span>' + (r.school ? '<br><small class="text-secondary">' + esc(r.school) + '</small>' : '') + '</td>' +
+        '<td><button type="button" class="btn btn-link p-0 fw-bold text-start stu-open" data-open="' + esc(r.no) + '" title="학생 정보·메모 열기">' + esc(r.name) + '</button> <span class="text-secondary">' + esc(r.grade) + '</span>' + (r.school ? '<br><small class="text-secondary">' + esc(r.school) + '</small>' : '') + '</td>' +
         '<td class="text-nowrap"><a href="tel:' + esc(String(r.phone || '').replace(/[^0-9]/g, '')) + '">' + esc(r.phone) + '</a>' + (r.guardian ? '<br><small class="text-secondary">' + esc(r.guardian) + '</small>' : '') + '</td>' +
-        '<td style="min-width:180px">' + cls + ((/\[결제 방법: ([^\]]+)\]/.exec(r.memoParent || '') || [])[1] ? '<div class="small mt-1"><span class="badge text-bg-light border">' + esc(/\[결제 방법: ([^\]]+)\]/.exec(r.memoParent)[1]) + '</span></div>' : '') + ((/\[준비 자격증: ([^\]]+)\]/.exec(r.classes || '') || [])[1] ? '<div class="small fw-bold mt-1">준비 자격증: ' + esc(/\[준비 자격증: ([^\]]+)\]/.exec(r.classes)[1]) + '</div>' : '') + ((/\[배울 프로그램: ([^\]]+)\]/.exec(r.classes || '') || [])[1] ? '<div class="small fw-bold mt-1">배울 프로그램: ' + esc(/\[배울 프로그램: ([^\]]+)\]/.exec(r.classes)[1]) + '</div>' : '') + '</td>' +
+        '<td style="min-width:180px">' + cls + (pay ? '<div class="small mt-1"><span class="badge text-bg-light border">' + esc(pay) + '</span></div>' : '') + (cert ? '<div class="small fw-bold mt-1">준비 자격증: ' + esc(cert) + '</div>' : '') + (tool ? '<div class="small fw-bold mt-1">배울 프로그램: ' + esc(tool) + '</div>' : '') + '</td>' +
         '<td class="text-nowrap">' + (feeOf(r) ? won(feeOf(r)) : '<span class="text-secondary">-</span>') + '</td>' +
         '<td><select class="form-select form-select-sm" data-status aria-label="상태">' + STATUS.map(s => '<option' + (s === r.status ? ' selected' : '') + '>' + s + '</option>').join('') + '</select></td>' +
-        '<td style="min-width:160px"><textarea class="form-control form-control-sm" rows="1" data-memo aria-label="메모" placeholder="메모">' + esc(r.memo || '') + '</textarea></td>' +
-        '<td class="text-nowrap"><button class="btn btn-link btn-sm p-0" type="button" data-more>자세히</button><br><button class="btn btn-link btn-sm p-0 text-danger" type="button" data-del>삭제</button></td></tr>' +
-        '<tr class="reg-detail" data-detail="' + esc(r.no) + '" hidden><td colspan="8"><div class="row g-2"><div class="col-md-6"><b>문의 사항</b><br>' + (r.memoParent ? esc(r.memoParent) : '<span class="text-secondary">없음</span>') + '</div><div class="col-md-6"><b>길찾기 추천</b><br>' + (r.pick ? esc(r.pick).replace(/\n/g, '<br>') : '<span class="text-secondary">없음</span>') + '</div></div></td></tr>';
+        '<td style="min-width:180px;max-width:260px"><button type="button" class="memo-peek" data-open="' + esc(r.no) + '">' + (ln ? '<span class="mp-t">' + esc(ln.text) + '</span><small>' + esc(when(ln.at)) + (hn > 1 ? ' · 기록 ' + hn + '개' : '') + '</small>' : '<span class="text-secondary">+ 메모 쓰기</span>') + '</button></td>' +
+        '<td class="text-nowrap"><button class="btn btn-link btn-sm p-0" type="button" data-open="' + esc(r.no) + '">자세히</button><br><button class="btn btn-link btn-sm p-0 text-danger" type="button" data-del>삭제</button></td></tr>';
     }).join('') || '<tr><td colspan="8" class="text-secondary py-4 text-center">' + (ROWS.length ? '조건에 맞는 접수가 없어요.' : '아직 접수가 없어요.') + '</td></tr>';
+    if (SD.no && sdlg.open) drawStu();
   }
+  function oldServer(r) { return r && r.error === 'unknown'; }
   async function update(no, fields) {
     const r = await WS.call(Object.assign({ action: 'update', pw: PW, no }, fields));
-    if (!r || !r.ok) { toast('저장하지 못했어요. 새로고침 후 다시 해 주세요.'); return false; }
+    if (!r || !r.ok) { toast(oldServer(r) ? 'Code.gs를 새 버전으로 배포해 주세요.' : '저장하지 못했어요. 새로고침 후 다시 해 주세요.'); return false; }
     const row = ROWS.find(x => x.no === no); if (row) Object.assign(row, fields);
     return true;
   }
   function tsv() {
     const head = ['접수번호', '접수일시', '상태', '학생 이름', '학년', '학교', '보호자 연락처', '보호자 성함', '희망 반', '교육비 합계', '문의 사항', '관리자 메모'];
     const clean = v => String(v == null ? '' : v).replace(/[\t\r\n]+/g, ' ');
-    return [head.join('\t')].concat(filtered().map(r => [r.no, when(r.at), r.status, r.name, r.grade, r.school, r.phone, r.guardian, (r.ids || []).map(id => S.CL[id] ? S.CL[id].nm : WS.regLabel(id)).join(', '), feeOf(r), r.memoParent, r.memo].map(clean).join('\t'))).join('\n');
+    return [head.join('\t')].concat(filtered().map(r => [r.no, when(r.at), r.status, r.name, r.grade, r.school, r.phone, r.guardian, (r.ids || []).map(clsName).join(', '), feeOf(r), r.memoParent, r.memo].map(clean).join('\t'))).join('\n');
+  }
+
+  /* ---------- 학생 창 (정보 · 반 변경 · 메모 기록) ---------- */
+  const SD = { no: '', pick: null, arm: false };
+  const sdlg = document.createElement('dialog');
+  sdlg.id = 'sdlg'; sdlg.className = 'stu-dlg'; sdlg.setAttribute('aria-labelledby', 'sdT');
+  document.body.appendChild(sdlg);
+  const css = document.createElement('style');
+  css.textContent = '.stu-dlg{width:min(820px,96vw);max-height:92vh;border:0;border-radius:18px;padding:0;box-shadow:0 20px 60px rgba(0,0,0,.25)}.stu-dlg::backdrop{background:rgba(30,20,15,.45)}' +
+    '.stu-dlg .sd-head{position:sticky;top:0;background:#fff;z-index:2;display:flex;align-items:center;gap:.75rem;padding:1rem 1.25rem;border-bottom:1px solid #eee}.stu-dlg .sd-head h2{font-size:1.25rem;font-weight:800;margin:0}.stu-dlg .sd-body{padding:1.1rem 1.25rem 1.4rem}' +
+    '.stu-dlg h3{font-size:1rem;font-weight:800;margin:1.25rem 0 .5rem}.stu-dlg h3:first-child{margin-top:0}.sd-kv{display:grid;grid-template-columns:7rem 1fr;gap:.35rem .75rem;margin:0;font-size:.95rem}.sd-kv dt{color:#86685b;font-weight:600}.sd-kv dd{margin:0}' +
+    '.sd-cls{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.4rem}.sd-cls label{display:flex;gap:.5rem;align-items:flex-start;border:1px solid #e6ddd5;border-radius:10px;padding:.45rem .6rem;cursor:pointer;font-size:.9rem;line-height:1.35}.sd-cls label:has(input:checked){border-color:#e95420;background:#fff4ee}.sd-cls small{display:block;color:#86685b}.sd-cls .full{color:#c0392b;font-weight:700}' +
+    '.sd-memo{min-height:110px;font-size:1rem}.sd-hist{list-style:none;padding:0;margin:.75rem 0 0;max-height:300px;overflow:auto;border-top:1px solid #f0e8e2}.sd-hist li{padding:.6rem .2rem;border-bottom:1px solid #f0e8e2}.sd-hist .hk{font-size:.75rem;font-weight:800;padding:.1rem .45rem;border-radius:999px;margin-right:.4rem;background:#f3ece6;color:#8a5442}.sd-hist .hk.memo{background:#fff1d6;color:#9a5b00}.sd-hist .hk.cls{background:#e8e8fa;color:#00009D}.sd-hist .ht{white-space:pre-wrap;margin-top:.25rem}.sd-hist time{font-size:.8rem;color:#86685b}' +
+    '.memo-peek{display:block;width:100%;text-align:left;background:#faf7f4;border:1px dashed #d9c7b9;border-radius:8px;padding:.35rem .5rem;font-size:.85rem;line-height:1.35;color:inherit}.memo-peek:hover{border-color:#e95420;background:#fff4ee}.memo-peek .mp-t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap}.memo-peek small{display:block;color:#86685b;margin-top:.15rem}.stu-open{font-size:1rem;text-decoration:underline;text-underline-offset:3px}';
+  document.head.appendChild(css);
+  const rowOf = no => ROWS.find(x => x.no === no);
+  function openStu(no) {
+    const r = rowOf(no); if (!r) return;
+    SD.no = no; SD.pick = new Set((r.ids || []).filter(id => S.CL[id])); SD.arm = false;
+    drawStu();
+    if (!sdlg.open) sdlg.showModal();
+    const m = $('#sdMemo'); if (m) m.focus();
+  }
+  function seat(id, r) {
+    const k = S.CL[id], mine = (r.ids || []).indexOf(id) >= 0 && r.status !== '취소' && r.status !== '대기' ? 1 : 0;
+    const n = (S.counts[id] || 0) - mine;
+    return { n, cap: +k.cap || 0, full: !!k.cap && n >= k.cap };
+  }
+  function drawStu() {
+    const r = rowOf(SD.no); if (!r) { sdlg.close(); return; }
+    const memoDraft = $('#sdMemo') ? $('#sdMemo').value : '';
+    const reg = (r.ids || []).filter(id => !S.CL[id]);
+    const pay = tagOf(RE_PAY, r.memoParent), ask = String(r.memoParent || '').replace(RE_PAY, '').trim();
+    const cert = tagOf(RE_CERT, r.classes), tool = tagOf(RE_TOOL, r.classes);
+    const hs = histOf(r);
+    const kindCls = k => k === '메모' || k === '기존 메모' ? 'memo' : k === '반 변경' ? 'cls' : '';
+    sdlg.innerHTML = '<div class="sd-head"><h2 id="sdT">' + esc(r.name) + ' <span class="text-secondary fw-normal fs-6">' + esc(r.grade) + (r.school ? ' · ' + esc(r.school) : '') + '</span></h2><span class="badge ' + stBadge(r.status) + '">' + esc(r.status) + '</span><button type="button" class="btn-close ms-auto" aria-label="닫기" data-sd="close"></button></div>' +
+      '<div class="sd-body">' +
+      '<h3>학생 정보</h3><dl class="sd-kv">' +
+      '<dt>접수번호</dt><dd>' + esc(r.no) + ' <span class="text-secondary small">' + esc(when(r.at)) + ' 접수</span></dd>' +
+      '<dt>보호자</dt><dd><a href="tel:' + esc(String(r.phone || '').replace(/[^0-9]/g, '')) + '">' + esc(r.phone) + '</a>' + (r.guardian ? ' · ' + esc(r.guardian) : '') + '</dd>' +
+      '<dt>교육비</dt><dd>' + (feeOf(r) ? won(feeOf(r)) : '-') + (pay ? ' · ' + esc(pay) : '') + '</dd>' +
+      (cert ? '<dt>준비 자격증</dt><dd>' + esc(cert) + '</dd>' : '') + (tool ? '<dt>배울 프로그램</dt><dd>' + esc(tool) + '</dd>' : '') +
+      '<dt>문의 사항</dt><dd>' + (ask ? esc(ask).replace(/\n/g, '<br>') : '<span class="text-secondary">없음</span>') + '</dd>' +
+      (r.pick ? '<dt>길찾기 추천</dt><dd>' + esc(r.pick).replace(/\n/g, '<br>') + '</dd>' : '') + '</dl>' +
+      '<h3>상태</h3><select class="form-select" id="sdSt" style="max-width:240px">' + STATUS.map(s => '<option' + (s === r.status ? ' selected' : '') + '>' + s + '</option>').join('') + '</select>' +
+      '<h3>반 변경</h3>' +
+      (reg.length ? '<p class="small mb-2">정규 시간 신청: ' + reg.map(id => '<span class="badge text-bg-light border me-1">' + esc(WS.regLabel(id)) + '</span>').join('') + '</p>' : '') +
+      '<div class="sd-cls" id="sdCls">' + S.state.classes.map(c => {
+        const k = S.CL[c.id], s = seat(c.id, r);
+        return '<label><input class="form-check-input mt-1" type="checkbox" value="' + esc(c.id) + '"' + (SD.pick.has(c.id) ? ' checked' : '') + '><span><b>' + esc(k.nm) + '</b><small>' + esc(k.day + ' ' + k.t) + ' · ' + (s.cap ? '<span class="' + (s.full ? 'full' : '') + '">' + s.n + '/' + s.cap + '명' + (s.full ? ' 마감' : '') + '</span>' : s.n + '명') + '</small></span></label>';
+      }).join('') + '</div>' +
+      '<div class="d-flex align-items-center gap-2 mt-2"><button type="button" class="btn btn-primary btn-sm" data-sd="cls">반 변경 저장</button><span class="small text-secondary" id="sdClsMsg">체크를 바꾼 뒤 저장을 눌러 주세요. 바꾼 내용은 기록에 남아요.</span></div>' +
+      '<h3>메모</h3><textarea class="form-control sd-memo" id="sdMemo" rows="4" maxlength="2000" placeholder="상담 내용, 결제 확인, 연락 기록 등을 적어 주세요."></textarea>' +
+      '<div class="d-flex align-items-center gap-2 mt-2"><button type="button" class="btn btn-primary btn-sm" data-sd="note">메모 기록 추가</button><span class="small text-secondary">Ctrl+Enter로도 저장돼요. 이전 기록은 지워지지 않아요.</span></div>' +
+      '<h3>기록 <span class="text-secondary fw-normal small">' + hs.length + '개 · 최신순</span></h3>' +
+      (hs.length ? '<ul class="sd-hist">' + hs.map(h => '<li><span class="hk ' + kindCls(h.kind) + '">' + esc(h.kind) + '</span><time>' + esc(when(h.at)) + '</time><div class="ht">' + esc(h.text) + '</div></li>').join('') + '</ul>' : '<p class="small text-secondary mb-0">아직 기록이 없어요.</p>') +
+      '</div>';
+    $('#sdMemo').value = memoDraft;
+  }
+  sdlg.addEventListener('change', async e => {
+    const t = e.target;
+    if (t.closest('#sdCls')) { t.checked ? SD.pick.add(t.value) : SD.pick.delete(t.value); SD.arm = false; return; }
+    if (t.id === 'sdSt') {
+      const no = SD.no;
+      if (await update(no, { status: t.value })) { toast(no + ' 상태를 "' + t.value + '"(으)로 바꿨어요.'); await loadRegs(); }
+    }
+  });
+  sdlg.addEventListener('keydown', e => { if (e.target.id === 'sdMemo' && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); addNote(); } });
+  sdlg.addEventListener('click', e => {
+    const b = e.target.closest('[data-sd]'); if (!b) return;
+    if (b.dataset.sd === 'close') sdlg.close();
+    if (b.dataset.sd === 'note') addNote();
+    if (b.dataset.sd === 'cls') saveCls(b);
+  });
+  sdlg.addEventListener('close', () => { SD.no = ''; });
+  async function addNote() {
+    const ta = $('#sdMemo'), text = ta.value.trim(), no = SD.no;
+    if (!text) { ta.focus(); return; }
+    const btn = sdlg.querySelector('[data-sd="note"]'); btn.disabled = true; btn.textContent = '저장 중…';
+    const r = await WS.call({ action: 'note', pw: PW, no, text });
+    if (r && r.ok) { ta.value = ''; toast('메모를 기록했어요.'); await loadRegs(); }
+    else { toast(oldServer(r) ? 'Code.gs를 새 버전으로 배포해야 메모 기록이 저장돼요.' : '메모를 저장하지 못했어요.'); btn.disabled = false; btn.textContent = '메모 기록 추가'; }
+  }
+  async function saveCls(btn) {
+    const r = rowOf(SD.no); if (!r) return;
+    const reg = (r.ids || []).filter(id => !S.CL[id]);
+    const win = S.state.classes.map(c => c.id).filter(id => SD.pick.has(id));
+    const before = (r.ids || []).filter(id => S.CL[id]);
+    const msg = $('#sdClsMsg');
+    if (win.join(',') === before.join(',')) { msg.textContent = '바뀐 반이 없어요.'; return; }
+    if (!win.length && !reg.length) { msg.textContent = '반을 하나 이상 골라 주세요. 수강을 취소하려면 상태를 "취소"로 바꿔 주세요.'; return; }
+    const full = win.filter(id => before.indexOf(id) < 0 && seat(id, r).full);
+    if (full.length && !SD.arm) { SD.arm = true; msg.innerHTML = '<b class="text-danger">' + esc(full.map(clsName).join(', ')) + '</b>은(는) 정원이 찼어요. 그래도 바꾸려면 한 번 더 눌러 주세요.'; return; }
+    const tags = [RE_CERT, RE_TOOL].map(re => { const m = re.exec(r.classes || ''); return m ? m[0] : ''; }).filter(String).join(' ');
+    const label = reg.length ? String(r.classes || '') : win.map(id => S.CL[id].nm + ' (' + S.CL[id].day + ' ' + S.CL[id].t + ')').join(', ') + (tags ? ' ' + tags : '');
+    btn.disabled = true; btn.textContent = '저장 중…';
+    const ids = win.concat(reg);
+    const ok = await update(SD.no, { ids, classes: label });
+    if (ok) {
+      await loadRegs();
+      const again = rowOf(SD.no);
+      if (again && (again.ids || []).join(',') !== ids.join(',')) toast('반이 바뀌지 않았어요. Code.gs를 새 버전으로 배포해 주세요.');
+      else toast('반을 바꿨어요: ' + win.map(clsName).join(', '));
+      SD.pick = new Set(((again || r).ids || []).filter(id => S.CL[id])); SD.arm = false;
+      drawStu();
+    } else { btn.disabled = false; btn.textContent = '반 변경 저장'; }
   }
 
   /* ---------- 시간표 편집 ---------- */
@@ -268,6 +388,7 @@
   /* ---------- 이벤트 ---------- */
   function logout(msg) {
     PW = ''; ss.set(PWK, '');
+    if (sdlg.open) sdlg.close();
     $('#adminApp').hidden = true; $('#loginBox').hidden = false; $('#logoutBtn').hidden = true;
     if (msg) { const e = $('#loginErr'); e.textContent = msg; e.hidden = false; }
   }
@@ -294,6 +415,7 @@
       if (t.dataset.tab === 'tt') tt();
       return;
     }
+    if (t.dataset.open) { openStu(t.dataset.open); return; }
     if (t.dataset.edit) { openEditor(t.dataset.edit); return; }
     if (t.dataset.f) { FILTER = t.dataset.f; syncTabs(); tt(); return; }
     if (t.dataset.m) { MON = t.dataset.m; syncTabs(); tt(); return; }
@@ -307,7 +429,6 @@
       if (t.dataset.arm !== '1') { t.dataset.arm = '1'; t.textContent = '정말?'; setTimeout(() => { if (t.isConnected) { t.dataset.arm = ''; t.textContent = '삭제'; } }, 4000); return; }
       STATE.regular[act === 'rcDel' ? 'courses' : 'slots'].splice(+t.dataset.i, 1); markDirty(); rebuild(); toast('지웠어요. 저장을 눌러야 반영돼요.'); return;
     }
-    if (t.hasAttribute('data-more')) { const no = t.closest('tr').dataset.no, d = document.querySelector('[data-detail="' + CSS.escape(no) + '"]'); d.hidden = !d.hidden; t.textContent = d.hidden ? '자세히' : '접기'; return; }
     if (t.hasAttribute('data-del')) {
       const no = t.closest('tr').dataset.no;
       if (t.dataset.arm !== '1') { t.dataset.arm = '1'; t.textContent = '정말 삭제'; setTimeout(() => { if (t.isConnected) { t.dataset.arm = ''; t.textContent = '삭제'; } }, 4000); return; }
@@ -318,7 +439,6 @@
     const tr = e.target.closest('tr'); if (!tr) return;
     const no = tr.dataset.no;
     if (e.target.matches('[data-status]')) { if (await update(no, { status: e.target.value })) { toast(no + ' 상태를 "' + e.target.value + '"(으)로 바꿨어요.'); loadRegs(); } }
-    if (e.target.matches('[data-memo]')) { if (await update(no, { memo: e.target.value })) toast('메모를 저장했어요.'); }
   });
   ['#q', '#fCls', '#fSt'].forEach(s => $(s).addEventListener('input', renderRegs));
   $('#reloadBtn').addEventListener('click', () => loadRegs());
