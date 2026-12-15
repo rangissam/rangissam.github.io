@@ -135,12 +135,28 @@
     '.stu-dlg .sd-head{position:sticky;top:0;background:#fff;z-index:2;display:flex;align-items:center;gap:.75rem;padding:1rem 1.25rem;border-bottom:1px solid #eee}.stu-dlg .sd-head h2{font-size:1.25rem;font-weight:800;margin:0}.stu-dlg .sd-body{padding:1.1rem 1.25rem 1.4rem}' +
     '.stu-dlg h3{font-size:1rem;font-weight:800;margin:1.25rem 0 .5rem}.stu-dlg h3:first-child{margin-top:0}.sd-kv{display:grid;grid-template-columns:7rem 1fr;gap:.35rem .75rem;margin:0;font-size:.95rem}.sd-kv dt{color:#86685b;font-weight:600}.sd-kv dd{margin:0}' +
     '.sd-cls{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.4rem}.sd-cls label{display:flex;gap:.5rem;align-items:flex-start;border:1px solid #e6ddd5;border-radius:10px;padding:.45rem .6rem;cursor:pointer;font-size:.9rem;line-height:1.35}.sd-cls label:has(input:checked){border-color:#e95420;background:#fff4ee}.sd-cls small{display:block;color:#86685b}.sd-cls .full{color:#c0392b;font-weight:700}' +
-    '.sd-memo{min-height:110px;font-size:1rem}.sd-hist{list-style:none;padding:0;margin:.75rem 0 0;max-height:300px;overflow:auto;border-top:1px solid #f0e8e2}.sd-hist li{padding:.6rem .2rem;border-bottom:1px solid #f0e8e2}.sd-hist .hk{font-size:.75rem;font-weight:800;padding:.1rem .45rem;border-radius:999px;margin-right:.4rem;background:#f3ece6;color:#8a5442}.sd-hist .hk.memo{background:#fff1d6;color:#9a5b00}.sd-hist .hk.cls{background:#e8e8fa;color:#00009D}.sd-hist .ht{white-space:pre-wrap;margin-top:.25rem}.sd-hist time{font-size:.8rem;color:#86685b}' +
+    '.sd-msg{font-size:.92rem;line-height:1.55;background:#fffdf9}.sd-memo{min-height:110px;font-size:1rem}.sd-hist{list-style:none;padding:0;margin:.75rem 0 0;max-height:300px;overflow:auto;border-top:1px solid #f0e8e2}.sd-hist li{padding:.6rem .2rem;border-bottom:1px solid #f0e8e2}.sd-hist .hk{font-size:.75rem;font-weight:800;padding:.1rem .45rem;border-radius:999px;margin-right:.4rem;background:#f3ece6;color:#8a5442}.sd-hist .hk.memo{background:#fff1d6;color:#9a5b00}.sd-hist .hk.cls{background:#e8e8fa;color:#00009D}.sd-hist .ht{white-space:pre-wrap;margin-top:.25rem}.sd-hist time{font-size:.8rem;color:#86685b}' +
     '.memo-peek{display:block;width:100%;text-align:left;background:#faf7f4;border:1px dashed #d9c7b9;border-radius:8px;padding:.35rem .5rem;font-size:.85rem;line-height:1.35;color:inherit}.memo-peek:hover{border-color:#e95420;background:#fff4ee}.memo-peek .mp-t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap}.memo-peek small{display:block;color:#86685b;margin-top:.15rem}.stu-open{font-size:1rem;text-decoration:underline;text-underline-offset:3px}';
   document.head.appendChild(css);
   const rowOf = no => ROWS.find(x => x.no === no);
+  /* 접수 확인 안내 메시지 (원장님 문구 그대로, 반 정보만 채워 넣어요) */
+  function msgOf(r) {
+    const blocks = (r.ids || []).map(id => {
+      const k = S.CL[id];
+      if (k) {
+        const iso = k.iso || [], per = iso.length ? WS.fmt(iso[0]) + (iso.length > 1 ? ' ~ ' + WS.fmt(iso[iso.length - 1]) : '') : '날짜 협의';
+        const cnt = WS.isCert(id) ? '' : ' (총 ' + iso.length + '회)';
+        return '- 수업과정 : ' + k.nm + '\n- 수업기간 : ' + per + cnt + (WS.isCert(id) ? ' (자격증 종류에 따라 준비 횟수가 정해져요)' : '') + '\n- 수업시간 : ' + k.day + ' ' + k.t + '\n- 수업료 : ' + (k.fee ? k.fee.toLocaleString('ko-KR') + '원' : '상담 후 안내');
+      }
+      if (String(id).slice(0, 2) === 'C:') { const c = WS.regCourse(id.slice(2)); return c ? '- 수업과정 : 정규 ' + c.n + '\n- 수업기간 : 시작일 협의' + (c.cnt ? ' (총 ' + c.cnt + '회)' : '') + '\n- 수업시간 : ' + (r.ids || []).filter(x => String(x).slice(0, 2) === 'R:').map(x => WS.regSlotTxt(WS.regSlot(x.slice(2)))).filter(Boolean).join(', ') + '\n- 수업료 : ' + (c.fee ? c.fee.toLocaleString('ko-KR') + '원' : '상담 후 안내') : ''; }
+      return '';
+    }).filter(Boolean);
+    return '[방학특강 접수 확인]\n\n안녕하세요.\n랑이쌤컴퓨터입니다.\n\n신청하신 방학특강 접수가 확인되어 안내드립니다.\n\n■ 수업 안내\n' + blocks.join('\n\n') +
+      '\n\n■ 교재 안내\n- 별도 교재 없이 원장이 직접 구성한 전용 웹앱을 활용하여 이론 학습부터 실습까지 체계적으로 진행합니다.\n\n■ 결제 안내\n- 현금 방문 결제\n- 결제가 완료되면 최종 접수가 확정됩니다.\n\n■ 결석 및 보강 안내\n- 결석 시 반드시 1일 전까지 사전 연락을 주셔야 보강이 가능합니다.\n- 보강은 수업 기간 중 1회에 한해 가능합니다.\n- 사전 연락 없는 무단결석은 보강이 어렵습니다.\n- 보강 시간은 협의하여 조율합니다.\n\n원활한 수업 운영을 위해 안내 사항을 확인 부탁드립니다.\n\n감사합니다.';
+  }
   function openStu(no) {
     const r = rowOf(no); if (!r) return;
+    if (SD.no !== no) { SD.msg = ''; SD.msgNo = ''; }
     SD.no = no; SD.pick = new Set((r.ids || []).filter(id => S.CL[id])); SD.arm = false;
     drawStu();
     if (!sdlg.open) sdlg.showModal();
@@ -154,6 +170,7 @@
   function drawStu() {
     const r = rowOf(SD.no); if (!r) { sdlg.close(); return; }
     const memoDraft = $('#sdMemo') ? $('#sdMemo').value : '';
+    if ($('#sdMsg') && $('#sdMsg').dataset.edited) { SD.msg = $('#sdMsg').value; SD.msgNo = SD.no; }
     const reg = (r.ids || []).filter(id => !S.CL[id]);
     const pay = tagOf(RE_PAY, r.memoParent), ask = String(r.memoParent || '').replace(RE_PAY, '').trim();
     const cert = tagOf(RE_CERT, r.classes), tool = tagOf(RE_TOOL, r.classes);
@@ -176,12 +193,15 @@
         return '<label><input class="form-check-input mt-1" type="checkbox" value="' + esc(c.id) + '"' + (SD.pick.has(c.id) ? ' checked' : '') + '><span><b>' + esc(k.nm) + '</b><small>' + esc(k.day + ' ' + k.t) + ' · ' + (s.cap ? '<span class="' + (s.full ? 'full' : '') + '">' + s.n + '/' + s.cap + '명' + (s.full ? ' 마감' : '') + '</span>' : s.n + '명') + '</small></span></label>';
       }).join('') + '</div>' +
       '<div class="d-flex align-items-center gap-2 mt-2"><button type="button" class="btn btn-primary btn-sm" data-sd="cls">반 변경 저장</button><span class="small text-secondary" id="sdClsMsg">체크를 바꾼 뒤 저장을 눌러 주세요. 바꾼 내용은 기록에 남아요.</span></div>' +
+      '<h3>접수 안내 메시지</h3><textarea class="form-control sd-msg" id="sdMsg" rows="10">' + esc(msgOf(r)) + '</textarea>' +
+      '<div class="d-flex align-items-center gap-2 mt-2"><button type="button" class="btn btn-primary btn-sm" data-sd="copy">메시지 복사</button><span class="small text-secondary" id="sdMsgTip">복사해서 카카오톡이나 문자에 붙여 넣으세요. 보내기 전에 고쳐도 돼요.</span></div>' +
       '<h3>메모</h3><textarea class="form-control sd-memo" id="sdMemo" rows="4" maxlength="2000" placeholder="상담 내용, 결제 확인, 연락 기록 등을 적어 주세요."></textarea>' +
       '<div class="d-flex align-items-center gap-2 mt-2"><button type="button" class="btn btn-primary btn-sm" data-sd="note">메모 기록 추가</button><span class="small text-secondary" id="sdNoteMsg">Ctrl+Enter로도 저장돼요. 이전 기록은 지워지지 않아요.</span></div>' +
       '<h3>기록 <span class="text-secondary fw-normal small">' + hs.length + '개 · 최신순</span></h3>' +
       (hs.length ? '<ul class="sd-hist">' + hs.map(h => '<li><span class="hk ' + kindCls(h.kind) + '">' + esc(h.kind) + '</span><time>' + esc(when(h.at)) + '</time><div class="ht">' + esc(h.text) + '</div></li>').join('') + '</ul>' : '<p class="small text-secondary mb-0">아직 기록이 없어요.</p>') +
       '<div class="text-end mt-3"><button type="button" class="btn btn-outline-secondary" data-sd="close">닫기</button></div></div>';
     $('#sdMemo').value = memoDraft;
+    if (SD.msg && SD.msgNo === SD.no) { $('#sdMsg').value = SD.msg; $('#sdMsg').dataset.edited = '1'; }
   }
   sdlg.addEventListener('change', async e => {
     const t = e.target;
@@ -197,8 +217,16 @@
     if (b.dataset.sd === 'close') sdlg.close();
     if (b.dataset.sd === 'note') addNote();
     if (b.dataset.sd === 'cls') saveCls(b);
+    if (b.dataset.sd === 'copy') copyMsg();
   });
-  sdlg.addEventListener('close', () => { SD.no = ''; });
+  sdlg.addEventListener('close', () => { SD.no = ''; SD.msg = ''; SD.msgNo = ''; });
+  sdlg.addEventListener('input', e => { if (e.target.id === 'sdMsg') e.target.dataset.edited = '1'; });
+  async function copyMsg() {
+    const ta = $('#sdMsg'), tip = $('#sdMsgTip'); if (!ta) return;
+    let ok = await WS.copyText(ta.value);
+    if (!ok) { ta.focus(); ta.select(); try { ok = document.execCommand('copy'); } catch (e) { ok = false; } }
+    if (tip) { tip.textContent = ok ? '복사했어요. 카카오톡이나 문자에 붙여 넣으세요.' : '복사가 안 되면 칸을 눌러 Ctrl+A, Ctrl+C로 복사해 주세요.'; tip.className = 'small ' + (ok ? 'text-success fw-bold' : 'text-danger fw-bold'); }
+  }
   async function addNote() {
     const ta = $('#sdMemo'), text = ta.value.trim(), no = SD.no;
     if (!text) { ta.focus(); return; }
