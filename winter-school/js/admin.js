@@ -88,11 +88,11 @@
     $('#classStats').innerHTML = S.state.classes.map(c => {
       const k = S.CL[c.id], n = S.counts[c.id] || 0, ok = ROWS.filter(r => r.status === '등록 확정' && (r.ids || []).indexOf(c.id) >= 0).length, wt = ROWS.filter(r => r.status === '대기' && (r.ids || []).indexOf(c.id) >= 0).length;
       const pct = k.cap ? Math.min(100, Math.round(n / k.cap * 100)) : 0;
-      return '<div class="stat-card"><b><span class="nmb" style="--c:' + (GC[k.g] || GC.use) + '"><i></i>' + esc(k.nm) + '</span></b><span class="num">' + n + '</span><span class="text-secondary small">' + (k.cap ? ' / 정원 ' + k.cap + '명' : '명') + ' · 확정 ' + ok + (wt ? ' · <b class="text-warning-emphasis">대기 ' + wt + '</b>' : '') + '</span>' +
+      return '<div class="stat-card"><b><span class="nmb" style="--c:' + (GC[k.g] || GC.use) + '"><i></i>' + esc(k.nm) + '</span></b><span class="num">' + n + '</span><span class="text-secondary small">' + (k.cap ? ' / 정원 ' + k.cap + '명' : '명') + (k.closed ? ' · <b class="text-dark">수동 마감</b>' : '') + ' · 확정 ' + ok + (wt ? ' · <b class="text-warning-emphasis">대기 ' + wt + '</b>' : '') + '</span>' +
         (k.cap ? '<div class="progress mt-1" role="progressbar" aria-label="정원 대비" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100" style="height:6px"><div class="progress-bar' + (n >= k.cap ? ' bg-danger' : '') + '" style="width:' + pct + '%"></div></div>' : '') + '</div>';
     }).join('') + (S.REG ? S.REG.slots.map(x => {
       const n = S.counts['R:' + x.id] || 0, pct = x.cap ? Math.min(100, Math.round(n / x.cap * 100)) : 0;
-      return '<div class="stat-card"><b><span class="nmb" style="--c:#8a5442"><i></i>정규 ' + esc(WS.regSlotTxt(x)) + '</span></b><span class="num">' + n + '</span><span class="text-secondary small">' + (x.cap ? ' / 정원 ' + x.cap + '명' : '명') + '</span>' +
+      return '<div class="stat-card"><b><span class="nmb" style="--c:#8a5442"><i></i>정규 ' + esc(WS.regSlotTxt(x)) + '</span></b><span class="num">' + n + '</span><span class="text-secondary small">' + (x.cap ? ' / 정원 ' + x.cap + '명' : '명') + (x.closed ? ' · <b class="text-dark">수동 마감</b>' : '') + '</span>' +
         (x.cap ? '<div class="progress mt-1" style="height:6px"><div class="progress-bar' + (n >= x.cap ? ' bg-danger' : '') + '" style="width:' + pct + '%"></div></div>' : '') + '</div>';
     }).join('') : '');
     const list = filtered();
@@ -260,14 +260,14 @@
     $('#rsBody').innerHTML = R.slots.map((x, i) => { const n = S.counts['R:' + x.id] || 0; return '<tr data-i="' + i + '"><td><select class="form-select form-select-sm" data-rs="day">' + DAYS.map(d => '<option value="' + d + '"' + (+x.day === d ? ' selected' : '') + '>' + W[d] + '요일</option>').join('') + '</select></td>' +
       '<td><input class="form-control form-control-sm" type="time" step="600" data-rs="s" value="' + esc(x.s) + '"></td>' +
       '<td><input class="form-control form-control-sm" type="number" min="0" max="99" data-rs="cap" value="' + (+x.cap || '') + '"></td>' +
-      '<td>' + n + '명' + (x.cap && n >= x.cap ? ' <span class="badge text-bg-danger">마감</span>' : '') + '</td>' +
+      '<td class="text-nowrap">' + n + '명' + (x.cap && n >= x.cap ? ' <span class="badge text-bg-danger">정원 참</span>' : '') + '<label class="form-check form-check-inline mb-0 ms-2 small"><input class="form-check-input" type="checkbox" data-rs="closed"' + (x.closed ? ' checked' : '') + '> 마감 처리</label></td>' +
       '<td><button class="btn btn-link btn-sm text-danger p-0" type="button" data-act="rsDel" data-i="' + i + '">삭제</button></td></tr>'; }).join('') || '<tr><td colspan="5" class="text-secondary">수업 시간이 없어요.</td></tr>';
   }
   $('#regEdit').addEventListener('change', e => {
     const t = e.target, tr = t.closest('tr'); if (!tr || !STATE.regular) return;
     const i = +tr.dataset.i;
     if (t.dataset.rc) { const c = STATE.regular.courses[i]; if (!c) return; c[t.dataset.rc] = t.dataset.rc === 'pick' ? t.checked : t.dataset.rc === 'n' ? t.value.trim() : Math.max(0, parseInt(t.value, 10) || 0); }
-    else if (t.dataset.rs) { const x = STATE.regular.slots[i]; if (!x) return; x[t.dataset.rs] = t.dataset.rs === 's' ? t.value : Math.max(0, parseInt(t.value, 10) || 0); }
+    else if (t.dataset.rs) { const x = STATE.regular.slots[i]; if (!x) return; if (t.dataset.rs === 'closed') { if (t.checked) x.closed = true; else delete x.closed; } else x[t.dataset.rs] = t.dataset.rs === 's' ? t.value : Math.max(0, parseInt(t.value, 10) || 0); }
     else return;
     markDirty(); WS.derive(STATE); fillClassFilter(); renderRegs(); drawReg();
   });
@@ -285,6 +285,15 @@
   /* 반 수정 창 */
   const dlg = $('#dlg'), hdlg = $('#hdlg');
   let EC = null, ECnew = false, delArm = false;
+  /* 반 수정 창에 '마감 처리' 칸 넣기 */
+  (function () {
+    const cap = $('#eCap'), box = cap && (cap.closest('[class*="col"]') || cap.parentElement);
+    if (!box || $('#eClosed')) return;
+    const div = document.createElement('div');
+    div.className = box.className || 'col-12';
+    div.innerHTML = '<label class="form-label d-block">마감 처리</label><label class="form-check mb-0"><input class="form-check-input" type="checkbox" id="eClosed"> <span class="small">자리가 남아도 학부모 화면에 <b>마감</b>으로 보이고, 새 접수는 대기로 받아요.</span></label>';
+    box.insertAdjacentElement('afterend', div);
+  })();
   $('#eDays').innerHTML = WORDER.map(d => '<label><input type="checkbox" value="' + d + '">' + W[d] + '</label>').join('');
   const termMonths = () => STATE.months.filter(([y, m]) => TM[EC.term].indexOf(m) >= 0);
   function setRange() {
@@ -317,7 +326,7 @@
     $('#dlgT').textContent = ECnew ? '반 추가' : '반 수정';
     $('#eN').value = EC.n; $('#eWho').value = EC.who || ''; $('#eG').value = EC.g; $('#eS').value = EC.s; $('#eE').value = EC.e;
     $('#eTerm').value = EC.term; $('#eCap').value = +EC.cap || ''; $('#eFee').value = +EC.fee || ''; feeHint(); $('#eHl').value = EC.hl || ''; $('#eNote').value = EC.note || '';
-    $('#eG').disabled = !!EC.core;
+    $('#eG').disabled = !!EC.core; if ($('#eClosed')) $('#eClosed').checked = !!EC.closed;
     document.querySelectorAll('#eDays input').forEach(i => { i.checked = EC.days.indexOf(+i.value) >= 0; });
     setRange();
     const del = $('#eDel'); del.hidden = ECnew; del.disabled = !!EC.core; delArm = false;
@@ -355,6 +364,7 @@
     const hl = $('#eHl').value.trim(), note = $('#eNote').value.trim();
     if (hl) EC.hl = hl; else delete EC.hl;
     if (note) EC.note = note; else delete EC.note;
+    if ($('#eClosed') && $('#eClosed').checked) EC.closed = true; else delete EC.closed;
     Object.assign(EC, { n, who: $('#eWho').value.trim(), g: EC.core ? EC.g : $('#eG').value, s, e, term: $('#eTerm').value, cap, fee });
     EC.d = EC.d.filter(x => okIso(x) && TM[EC.term].indexOf(+x.slice(5, 7)) >= 0).sort();
     const i = STATE.classes.findIndex(c => c.id === EC.id);

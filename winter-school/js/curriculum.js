@@ -80,12 +80,12 @@
     if ($('#cfCount')) $('#cfCount').textContent = '전체 ' + GROUPS.length + '개 과정 중 ' + shown.length + '개를 보여 드려요. 고른 분류는 아래 시간표에도 적용돼요.';
   }
   function tt() { WS.renderTT({ edit: false, filter: F.g, mon: MON }); }
-  /* 정규 시간표: 과정·교육비와 요일별 수업 시간(잔여석·마감) */
+  /* 정규 시간표: 과정·교육비와 요일별 수업 시간(접수 가능·곧 마감·마감) */
   function renderReg() {
     const R = S.REG; if (!R || !$('#regInfo')) return;
     const cs = R.courses.map(c => '<li style="--c:' + (GC[c.g] || GC.use) + '"><b>' + esc(c.n) + '</b><span>' + (c.cnt ? c.cnt + '회' : '') + (c.fee && WS.showFee() ? ' · <span class="fee">' + WS.won(c.fee) + '</span>' : '') + (c.pick ? ' · 파워포인트·한글·엑셀 중 선택' : '') + '</span></li>').join('');
     const days = WS.WORDER.filter(d => R.slots.some(x => x.day === d));
-    const xs = days.map(d => '<div class="rs-row"><b>' + WS.W[d] + '</b><div class="rs-cells">' + R.slots.filter(x => x.day === d).map(x => { const full = WS.regFull(x.id), l = WS.regLeft(x.id); return '<span class="rs-cell view' + (full ? ' full' : '') + '"><span><b>' + esc(WS.hm(x.s)) + '</b><small>' + (full ? '마감' : l == null ? '' : '잔여 ' + l + '석') + '</small></span></span>'; }).join('') + '</div></div>').join('');
+    const xs = days.map(d => '<div class="rs-row"><b>' + WS.W[d] + '</b><div class="rs-cells">' + R.slots.filter(x => x.day === d).map(x => { const full = WS.regFull(x.id); return '<span class="rs-cell view' + (full ? ' full' : '') + '"><span><b>' + esc(WS.hm(x.s)) + '</b><small>' + (WS.regSeatTxt ? WS.regSeatTxt(x.id) : '') + '</small></span></span>'; }).join('') + '</div></div>').join('');
     if (!$('#regInfo')) return;
     $('#regInfo').innerHTML = (cs ? '<p class="fw-bold mb-1 mt-3">정규 과정</p><ul class="hf-list">' + cs + '</ul>' : '') + (xs ? '<p class="fw-bold mb-1 mt-3">수업 가능한 시간</p><div class="rs">' + xs + '</div>' : '');
   }

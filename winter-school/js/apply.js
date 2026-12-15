@@ -45,11 +45,11 @@
       TP.map((x, i) => '<div class="form-check"><input class="form-check-input" type="checkbox" data-rt id="rt' + i + '" value="' + esc(x) + '"' + (rT.has(x) ? ' checked' : '') + '><label class="form-check-label" for="rt' + i + '">' + esc(x) + '</label></div>').join('') + '</div></div>' : '';
     const days = WS.WORDER.filter(d => R.slots.some(x => x.day === d));
     const slots = days.map(d => '<div class="rs-row"><b>' + WS.W[d] + '</b><div class="rs-cells">' + R.slots.filter(x => x.day === d).map(x => {
-      const full = WS.regFull(x.id), l = WS.regLeft(x.id), on = rS.has(x.id);
-      return '<label class="rs-cell' + (full ? ' full' : '') + (on ? ' on' : '') + '"><input type="checkbox" data-rs value="' + esc(x.id) + '"' + (on ? ' checked' : '') + (full ? ' disabled' : '') + '><span><b>' + esc(WS.hm(x.s)) + '</b><small>' + (full ? '마감' : l == null ? '' : '잔여 ' + l + '석') + '</small></span></label>';
+      const full = WS.regFull(x.id), on = rS.has(x.id);
+      return '<label class="rs-cell' + (full ? ' full' : '') + (on ? ' on' : '') + '"><input type="checkbox" data-rs value="' + esc(x.id) + '"' + (on ? ' checked' : '') + (full ? ' disabled' : '') + '><span><b>' + esc(WS.hm(x.s)) + '</b><small>' + (WS.regSeatTxt ? WS.regSeatTxt(x.id) : '') + '</small></span></label>';
     }).join('') + '</div></div>').join('');
     return '<p class="grp-h mt-3" style="--c:#333"><i></i>원하는 과정</p>' + (R.courses.length ? R.courses.map(course).join('') : '<p class="text-secondary">지금 신청할 수 있는 정규 과정이 없어요.</p>') + tool +
-      '<p class="grp-h mt-3" style="--c:#333"><i></i>수업 가능한 시간</p><p class="small text-secondary mb-2">가능한 요일·시간을 골라 주세요. 주 1회면 한 칸, 주 2회면 두 칸을 고르시면 돼요. 인원이 찬 시간은 고를 수 없어요.</p>' +
+      '<p class="grp-h mt-3" style="--c:#333"><i></i>수업 가능한 시간</p><p class="small text-secondary mb-2">가능한 요일·시간을 골라 주세요. 주 1회면 한 칸, 주 2회면 두 칸을 고르시면 돼요. 마감된 시간은 고를 수 없어요.</p>' +
       '<div class="rs">' + (slots || '<p class="text-secondary">지금 열려 있는 정규 시간이 없어요. 카카오톡으로 문의해 주세요.</p>') + '</div>' +
       '<label class="form-label small mt-3 mb-1" for="rEtc">다른 가능한 시간 <span class="text-secondary">(선택)</span></label><input class="form-control" id="rEtc" maxlength="100" placeholder="예: 목요일 4시도 괜찮아요" value="' + esc(rEtcVal) + '">';
   }
@@ -131,7 +131,7 @@
         const r2 = await WS.call(null); S.counts = (r2 && r2.counts) || S.counts;
         (r.full || []).forEach(id => rS.delete(id));
         renderReg(); renderSum();
-        showErr('그사이 인원이 찬 시간이 있어요: ' + (r.full || []).map(id => WS.regSlotTxt(WS.regSlot(id))).join(', ') + '. 다른 시간을 골라 주세요.');
+        showErr('그사이 마감된 시간이 있어요: ' + (r.full || []).map(id => WS.regSlotTxt(WS.regSlot(id))).join(', ') + '. 다른 시간을 골라 주세요.');
       } else showErr('접수하지 못했어요. 잠시 뒤 다시 눌러 주시거나 카카오톡으로 문의해 주세요.');
     } catch (err) {
       showErr('인터넷 연결이 불안정해 접수하지 못했어요. 잠시 뒤 다시 눌러 주세요.');
@@ -211,7 +211,7 @@
       '<span><b>' + esc(c.nm) + '</b> ' + (rec.has(c.id) ? '<span class="badge rec">길찾기 추천</span> ' : '') + tagHTML(c.term) + ' ' + hlHTML(c.hl) + ' ' + seatHTML(c.id) +
       '<span class="meta d-block mt-1">' + esc(c.day) + ' ' + esc(c.t) + ' · ' + WS.cntOf(c.id) + ' · 대상 ' + esc(c.who || '-') + '</span>' + (feeTxt(c.id) ? '<span class="meta d-block fee">' + feeTxt(c.id) + '</span>' : '') +
       (c.note ? '<span class="meta d-block text-secondary">' + esc(c.note) + '</span>' : '') +
-      (full ? '<span class="meta d-block text-danger fw-bold">정원이 찼어요. 고르시면 대기로 접수돼요. 미결제자가 생기면 바로 연락 드리겠습니다.</span>' : '') + '</span></label>';
+      (full ? '<span class="meta d-block text-danger fw-bold">마감된 반이에요. 고르시면 대기로 접수돼요. 미결제자가 생기면 바로 연락 드리겠습니다.</span>' : '') + '</span></label>';
   }
   function renderList() {
     const grade = $('#fGrade').value, g = gNo(grade);
@@ -300,7 +300,7 @@
         const r2 = await WS.call(null); S.counts = (r2 && r2.counts) || S.counts;
         (r.full || []).forEach(id => sel.delete(id));
         renderList(); renderSum();
-        showErr('그사이 정원이 찬 반이 있어요: ' + (r.full || []).map(id => S.CL[id] ? S.CL[id].nm : id).join(', ') + '. 다른 반을 고르거나 카카오톡으로 문의해 주세요.');
+        showErr('그사이 마감된 반이 있어요: ' + (r.full || []).map(id => S.CL[id] ? S.CL[id].nm : id).join(', ') + '. 다른 반을 고르거나 카카오톡으로 문의해 주세요.');
       } else showErr('접수하지 못했어요. 잠시 뒤 다시 눌러 주시거나 카카오톡으로 문의해 주세요.');
     } catch (err) {
       showErr('인터넷 연결이 불안정해 접수하지 못했어요. 잠시 뒤 다시 눌러 주세요.');

@@ -53,26 +53,31 @@
       const days = Array.isArray(c.days) ? c.days : [];
       const iso = (Array.isArray(c.d) ? c.d : []).filter(x => okIso(x) && !H.has(x)).sort();
       const term = TM[c.term] ? c.term : 'jan';
-      CL[c.id] = Object.assign({}, c, { days, term, iso, day: dayLabel(days), t: c.s + '~' + c.e, d: iso.map(fmt), nm: c.n + (term === 'both' ? '' : ' (' + TM[term][0] + '월)'), cap: +c.cap || 0, fee: +c.fee || 0 });
+      CL[c.id] = Object.assign({}, c, { days, term, iso, day: dayLabel(days), t: c.s + '~' + c.e, d: iso.map(fmt), nm: c.n + (term === 'both' ? '' : ' (' + TM[term][0] + '월)'), cap: +c.cap || 0, fee: +c.fee || 0, closed: !!c.closed });
     });
     S.CL = CL;
     /* 정규 시간표 (윈터스쿨 시간이 안 맞는 학생용) — 저장된 값이 없으면 기본값 */
     const R0 = state.regular || (window.WS_DEFAULT && window.WS_DEFAULT.regular) || {};
     S.REG = {
       courses: (Array.isArray(R0.courses) ? R0.courses : []).filter(c => c && c.id && c.n).map(c => ({ id: String(c.id), n: String(c.n), g: c.g || 'code', cnt: +c.cnt || 0, fee: +c.fee || 0, pick: !!c.pick })),
-      slots: (Array.isArray(R0.slots) ? R0.slots : []).filter(x => x && x.id && W[x.day] && /^\d{2}:\d{2}$/.test(x.s || '')).map(x => ({ id: String(x.id), day: +x.day, s: x.s, cap: +x.cap || 0 }))
+      slots: (Array.isArray(R0.slots) ? R0.slots : []).filter(x => x && x.id && W[x.day] && /^\d{2}:\d{2}$/.test(x.s || '')).map(x => ({ id: String(x.id), day: +x.day, s: x.s, cap: +x.cap || 0, closed: !!x.closed }))
         .sort((a, b) => WORDER.indexOf(a.day) - WORDER.indexOf(b.day) || (a.s < b.s ? -1 : 1))
     };
     return CL;
   }
   const CLx = id => S.CL[id];
+  /* 남은 자리가 이만큼 이하면 '곧 마감' (정원 6명 → 2자리, 정원 2~4명 → 1자리) */
+  const soonOf = cap => Math.max(1, Math.round((+cap || 0) / 3));
+  /* 학부모 화면에는 인원수 대신 상태만: 접수 가능 / 곧 마감 / 마감 */
+  const seatWord = (l, cap) => l == null ? '' : l === 0 ? '마감' : l <= soonOf(cap) ? '곧 마감' : '접수 가능';
   /* 정규 시간: 접수 기록에는 시간 'R:아이디', 과정 'C:아이디'로 적어요 */
   const hm = s => { const h = +s.slice(0, 2), m = s.slice(3); return (h < 12 ? '오전 ' : '오후 ') + (h > 12 ? h - 12 : h) + '시' + (m !== '00' ? ' ' + +m + '분' : ''); };
   const regSlot = id => S.REG && S.REG.slots.find(x => x.id === id);
   const regCourse = id => S.REG && S.REG.courses.find(x => x.id === id);
   const regSlotTxt = x => x ? W[x.day] + ' ' + hm(x.s) : '';
-  const regLeft = id => { const x = regSlot(id); return x && x.cap ? Math.max(0, x.cap - ((S.counts || {})['R:' + id] || 0)) : null; };
+  const regLeft = id => { const x = regSlot(id); if (x && x.closed) return 0; return x && x.cap ? Math.max(0, x.cap - ((S.counts || {})['R:' + id] || 0)) : null; };
   const regFull = id => regLeft(id) === 0;
+  const regSeatTxt = id => { const x = regSlot(id); return seatWord(regLeft(id), x ? x.cap : 0); };
   const regLabel = tok => { const t = String(tok || ''); if (t.slice(0, 2) === 'R:') { const x = regSlot(t.slice(2)); return x ? '정규 ' + regSlotTxt(x) : t; } if (t.slice(0, 2) === 'C:') { const c = regCourse(t.slice(2)); return c ? '정규 ' + c.n : t; } return t; };
   const regFee = tok => { const t = String(tok || ''); if (t.slice(0, 2) !== 'C:') return 0; const c = regCourse(t.slice(2)); return c ? c.fee : 0; };
   const hr = id => (+S.CL[id].s.slice(0, 2)) + '시';
@@ -113,14 +118,19 @@
   const won = n => Number(n || 0).toLocaleString('ko-KR') + '원';
   const showFee = () => !S.state || S.state.showFee !== false;
   const feeTxt = id => { const c = S.CL[id]; return c && c.fee && showFee() ? '교육비 ' + won(c.fee) : ''; };
-  const left = id => { const c = S.CL[id]; return c && c.cap ? Math.max(0, c.cap - (S.counts[id] || 0)) : null; };
+  /* 관리자가 '마감 처리'한 반은 자리가 남아도 마감 */
+  const left = id => { const c = S.CL[id]; if (c && c.closed) return 0; return c && c.cap ? Math.max(0, c.cap - (S.counts[id] || 0)) : null; };
   const isFull = id => left(id) === 0;
 
   /* ---------- 작은 표시 ---------- */
   const tagHTML = t => '<span class="badge tg ' + (t || 'jan') + '">' + (TL[t] || TL.jan) + '</span>';
   const hlHTML = h => h ? '<span class="badge hlb">' + esc(h) + '</span>' : '';
   const noteHTML = n => n ? '<p class="cnote">' + esc(n) + '</p>' : '';
-  const seatHTML = id => { const l = left(id); if (l == null) return ''; return l === 0 ? '<span class="badge text-bg-danger">마감 · 대기 접수 가능</span>' : l <= 3 ? '<span class="badge text-bg-warning">잔여 ' + l + '석</span>' : '<span class="badge text-bg-light">잔여 ' + l + '석</span>'; };
+  const seatHTML = id => {
+    const c = S.CL[id], w = seatWord(left(id), c ? c.cap : 0);
+    if (!w) return '';
+    return w === '마감' ? '<span class="badge text-bg-secondary">마감 · 대기 접수 가능</span>' : w === '곧 마감' ? '<span class="badge text-bg-warning">곧 마감</span>' : '<span class="badge text-bg-success">접수 가능</span>';
+  };
   function slotHTML(id) {
     const k = S.CL[id];
     const ms = [...new Set(k.iso.map(x => +x.slice(5, 7)))];
@@ -142,7 +152,7 @@
       const tag = o.edit ? 'button' : 'div', multi = c.days.length > 1, again = multi && d != null && d !== first(c);
       const open = '<' + tag + (o.edit ? ' type="button" data-edit="' + esc(c.id) + '" title="눌러서 수정"' : '') + ' class="tc' + (again ? ' again' : '') + '" style="--c:' + (GC[c.g] || GC.use) + (again ? ';border-style:dashed;background:#fff' : '') + '"' + (shown(c) ? '' : ' hidden') + '>';
       if (again) return open + '<b><i></i>' + esc(c.n) + '</b><span>' + W[first(c)] + '요일 반과 같은 반이에요</span><span class="p">' + esc(c.day) + ' 주 ' + c.days.length + '회 수업</span></' + tag + '>';
-      return open + '<b><i></i>' + esc(c.n) + '</b>' + tagHTML(c.term) + ' ' + hlHTML(c.hl) + ' ' + seatHTML(c.id) +
+      return open + '<b><i></i>' + esc(c.n) + '</b>' + tagHTML(c.term) + ' ' + hlHTML(c.hl) + ' ' + seatHTML(c.id) + (o.edit && c.closed ? ' <span class="badge text-bg-dark">수동 마감</span>' : '') +
         (multi ? '<span><strong>' + esc(c.day) + ' 주 ' + c.days.length + '회 · ' + (o.mon !== 'all' ? '모두 ' : '') + cnt(c) + '</strong></span><span>' + esc(c.t) + '</span>' : '<span>' + esc(c.t) + ' · ' + cnt(c) + '</span>') +
         '<span class="p">' + esc(c.who || '대상 미정') + '</span></' + tag + '>';
     };
@@ -199,14 +209,14 @@
       if (d.website) return { ok: true, no: 'W27-0000' };
       if (d.kind === 'regular') {
         const st2 = ls.get(DK.state, null) || window.WS_DEFAULT, R = st2.regular || window.WS_DEFAULT.regular;
-        const full = (d.slots || []).filter(id => { const x = R.slots.find(y => y.id === id); return x && +x.cap && (cnt['R:' + id] || 0) >= +x.cap; });
+        const full = (d.slots || []).filter(id => { const x = R.slots.find(y => y.id === id); return x && (x.closed || (+x.cap && (cnt['R:' + id] || 0) >= +x.cap)); });
         if (full.length) return { ok: false, error: 'full', full };
         const no = 'W27-' + pad(regs.length + 1).padStart(4, '0');
         regs.push({ no, at: new Date().toISOString(), status: '접수됨', name: d.name, grade: d.grade, school: d.school, phone: d.phone, guardian: d.guardian, ids: (d.slots || []).map(x => 'R:' + x).concat((d.courses || []).map(x => 'C:' + x)), classes: d.label, pick: '', memoParent: d.ask || '', memo: '' });
         ls.set(DK.regs, regs);
         return { ok: true, no };
       }
-      const wait = (d.ids || []).filter(id => { const c = st.classes.find(x => x.id === id); return c && +c.cap && (cnt[id] || 0) >= +c.cap; });
+      const wait = (d.ids || []).filter(id => { const c = st.classes.find(x => x.id === id); return c && (c.closed || (+c.cap && (cnt[id] || 0) >= +c.cap)); });
       const okIds = (d.ids || []).filter(id => wait.indexOf(id) < 0);
       const lab = list => list.map(id => (d.labels || {})[id] || id).join(', ');
       const at = new Date().toISOString(), base = { at, name: d.name, grade: d.grade, school: d.school, phone: d.phone, guardian: d.guardian, pick: d.pick, memoParent: d.ask || '' };
@@ -219,7 +229,8 @@
     if (body.pw !== DEMO_PW) return { ok: false, error: 'auth' };
     if (body.action === 'login') return { ok: true };
     if (body.action === 'list') return { ok: true, rows: regs };
-    if (body.action === 'update') { const r = regs.find(x => x.no === body.no); if (!r) return { ok: false, error: 'notfound' }; if (body.status != null) r.status = body.status; if (body.memo != null) r.memo = body.memo; r.upd = new Date().toISOString(); ls.set(DK.regs, regs); return { ok: true }; }
+    if (body.action === 'update') { const r = regs.find(x => x.no === body.no); if (!r) return { ok: false, error: 'notfound' }; if (body.status != null) r.status = body.status; if (body.memo != null) r.memo = body.memo; if (body.ids != null) { r.ids = body.ids; r.classes = body.classes || ''; } r.upd = new Date().toISOString(); ls.set(DK.regs, regs); return { ok: true }; }
+    if (body.action === 'note') { const r = regs.find(x => x.no === body.no); if (!r) return { ok: false, error: 'notfound' }; r.hist = (r.hist || []).concat([{ at: new Date().toISOString(), kind: '메모', text: body.text }]); r.memo = body.text; ls.set(DK.regs, regs); return { ok: true }; }
     if (body.action === 'remove') { ls.set(DK.regs, regs.filter(x => x.no !== body.no)); return { ok: true }; }
     if (body.action === 'saveSchedule') { const s = Object.assign({}, body.state, { savedAt: new Date().toISOString() }); ls.set(DK.state, s); return { ok: true, savedAt: s.savedAt }; }
     return { ok: false, error: 'unknown' };
@@ -262,5 +273,5 @@
   }
   const copyText = async txt => { try { await navigator.clipboard.writeText(txt); return true; } catch (e) { return false; } };
 
-  window.WS = { CFG, DEMO, DEMO_PW, $, esc, W, WORDER, pad, toD, isoOf, addDay, wdOf, md, fmt, dayLabel, okIso, LOGO, LN, GC, GN2, TL, TM, ST, STATUS, S, derive, CLx, hr, months, per, perTxt, clash, freeAny, freeTxt, stDays, stW, inM, termCnt, hm, regSlot, regCourse, regSlotTxt, regLeft, regFull, regLabel, regFee, CERT_CNT, isCert, cntOf, gNo, gradeRange, canTake, pairOf, won, showFee, feeTxt, left, isFull, tagHTML, hlHTML, noteHTML, seatHTML, slotHTML, renderTT, call, loadPublic, validState, toast, navToggle, demoBanner, copyText, ls };
+  window.WS = { CFG, DEMO, DEMO_PW, $, esc, W, WORDER, pad, toD, isoOf, addDay, wdOf, md, fmt, dayLabel, okIso, LOGO, LN, GC, GN2, TL, TM, ST, STATUS, S, derive, CLx, hr, months, per, perTxt, clash, freeAny, freeTxt, stDays, stW, inM, termCnt, hm, regSlot, regCourse, regSlotTxt, regLeft, regFull, regSeatTxt, regLabel, regFee, soonOf, seatWord, CERT_CNT, isCert, cntOf, gNo, gradeRange, canTake, pairOf, won, showFee, feeTxt, left, isFull, tagHTML, hlHTML, noteHTML, seatHTML, slotHTML, renderTT, call, loadPublic, validState, toast, navToggle, demoBanner, copyText, ls };
 })();
