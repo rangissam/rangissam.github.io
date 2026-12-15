@@ -1,6 +1,14 @@
 /* 관리자 페이지 — 접수 현황, 시간표 편집 */
 (function () {
-  const { $, esc, S, W, WORDER, pad, addDay, wdOf, okIso, fmt, md, GC, GN2, TL, TM, STATUS, toast, won } = WS;
+  const { $, esc, S, W, WORDER, pad, addDay, wdOf, okIso, fmt, md, GC, GN2, TL, TM, STATUS, won } = WS;
+  /* 알림: 학생 창이 열려 있으면 창 위에 보이게 */
+  function toast(m) {
+    WS.toast(m);
+    const t = document.getElementById('toast'), d = document.getElementById('sdlg');
+    if (!t) return;
+    const host = d && d.open ? d : document.body;
+    if (t.parentNode !== host) host.appendChild(t);
+  }
   const feeOf = r => (r.ids || []).reduce((a, id) => a + (S.CL[id] ? S.CL[id].fee : WS.regFee(id)), 0);
   const PWK = 'ws27-admin-pw', DK = 'ws27-admin-draft';
   let PW = '';
@@ -151,7 +159,7 @@
     const cert = tagOf(RE_CERT, r.classes), tool = tagOf(RE_TOOL, r.classes);
     const hs = histOf(r);
     const kindCls = k => k === '메모' || k === '기존 메모' ? 'memo' : k === '반 변경' ? 'cls' : '';
-    sdlg.innerHTML = '<div class="sd-head"><h2 id="sdT">' + esc(r.name) + ' <span class="text-secondary fw-normal fs-6">' + esc(r.grade) + (r.school ? ' · ' + esc(r.school) : '') + '</span></h2><span class="badge ' + stBadge(r.status) + '">' + esc(r.status) + '</span><button type="button" class="btn-close ms-auto" aria-label="닫기" data-sd="close"></button></div>' +
+    sdlg.innerHTML = '<div class="sd-head"><h2 id="sdT">' + esc(r.name) + ' <span class="text-secondary fw-normal fs-6">' + esc(r.grade) + (r.school ? ' · ' + esc(r.school) : '') + '</span></h2><span class="badge ' + stBadge(r.status) + '">' + esc(r.status) + '</span><button type="button" class="btn btn-outline-secondary btn-sm ms-auto" data-sd="close">닫기 ✕</button></div>' +
       '<div class="sd-body">' +
       '<h3>학생 정보</h3><dl class="sd-kv">' +
       '<dt>접수번호</dt><dd>' + esc(r.no) + ' <span class="text-secondary small">' + esc(when(r.at)) + ' 접수</span></dd>' +
@@ -169,10 +177,10 @@
       }).join('') + '</div>' +
       '<div class="d-flex align-items-center gap-2 mt-2"><button type="button" class="btn btn-primary btn-sm" data-sd="cls">반 변경 저장</button><span class="small text-secondary" id="sdClsMsg">체크를 바꾼 뒤 저장을 눌러 주세요. 바꾼 내용은 기록에 남아요.</span></div>' +
       '<h3>메모</h3><textarea class="form-control sd-memo" id="sdMemo" rows="4" maxlength="2000" placeholder="상담 내용, 결제 확인, 연락 기록 등을 적어 주세요."></textarea>' +
-      '<div class="d-flex align-items-center gap-2 mt-2"><button type="button" class="btn btn-primary btn-sm" data-sd="note">메모 기록 추가</button><span class="small text-secondary">Ctrl+Enter로도 저장돼요. 이전 기록은 지워지지 않아요.</span></div>' +
+      '<div class="d-flex align-items-center gap-2 mt-2"><button type="button" class="btn btn-primary btn-sm" data-sd="note">메모 기록 추가</button><span class="small text-secondary" id="sdNoteMsg">Ctrl+Enter로도 저장돼요. 이전 기록은 지워지지 않아요.</span></div>' +
       '<h3>기록 <span class="text-secondary fw-normal small">' + hs.length + '개 · 최신순</span></h3>' +
       (hs.length ? '<ul class="sd-hist">' + hs.map(h => '<li><span class="hk ' + kindCls(h.kind) + '">' + esc(h.kind) + '</span><time>' + esc(when(h.at)) + '</time><div class="ht">' + esc(h.text) + '</div></li>').join('') + '</ul>' : '<p class="small text-secondary mb-0">아직 기록이 없어요.</p>') +
-      '</div>';
+      '<div class="text-end mt-3"><button type="button" class="btn btn-outline-secondary" data-sd="close">닫기</button></div></div>';
     $('#sdMemo').value = memoDraft;
   }
   sdlg.addEventListener('change', async e => {
@@ -195,9 +203,13 @@
     const ta = $('#sdMemo'), text = ta.value.trim(), no = SD.no;
     if (!text) { ta.focus(); return; }
     const btn = sdlg.querySelector('[data-sd="note"]'); btn.disabled = true; btn.textContent = '저장 중…';
-    const r = await WS.call({ action: 'note', pw: PW, no, text });
+    let r = null; try { r = await WS.call({ action: 'note', pw: PW, no, text }); } catch (x) { r = { ok: false, error: '연결 오류' }; }
     if (r && r.ok) { ta.value = ''; toast('메모를 기록했어요.'); await loadRegs(); }
-    else { toast(oldServer(r) ? 'Code.gs를 새 버전으로 배포해야 메모 기록이 저장돼요.' : '메모를 저장하지 못했어요.'); btn.disabled = false; btn.textContent = '메모 기록 추가'; }
+    else {
+      const m = oldServer(r) ? '저장되지 않았어요. 앱스 스크립트에 새 Code.gs를 붙여 넣고 "새 버전"으로 배포해야 메모 기록이 저장돼요.' : '메모를 저장하지 못했어요' + (r && r.error ? ' (' + r.error + ')' : '') + '. 잠시 뒤 다시 눌러 주세요.';
+      toast(m); const el = $('#sdNoteMsg'); if (el) { el.textContent = m; el.className = 'small text-danger fw-bold'; }
+      btn.disabled = false; btn.textContent = '메모 기록 추가';
+    }
   }
   async function saveCls(btn) {
     const r = rowOf(SD.no); if (!r) return;
@@ -221,7 +233,7 @@
       else toast('반을 바꿨어요: ' + win.map(clsName).join(', '));
       SD.pick = new Set(((again || r).ids || []).filter(id => S.CL[id])); SD.arm = false;
       drawStu();
-    } else { btn.disabled = false; btn.textContent = '반 변경 저장'; }
+    } else { btn.disabled = false; btn.textContent = '반 변경 저장'; const el = $('#sdClsMsg'); if (el) { el.textContent = '저장되지 않았어요. 앱스 스크립트에 새 Code.gs를 붙여 넣고 "새 버전"으로 배포해 주세요.'; el.className = 'small text-danger fw-bold'; } }
   }
 
   /* ---------- 시간표 편집 ---------- */
