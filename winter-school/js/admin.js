@@ -166,25 +166,25 @@
       const cs = (r.ids || []).filter(id => String(id).slice(0, 2) === 'C:').map(id => WS.regCourse(String(id).slice(2))).filter(Boolean);
       const slots = (r.ids || []).filter(id => String(id).slice(0, 2) === 'R:').map(id => WS.regSlotTxt(WS.regSlot(String(id).slice(2)))).filter(Boolean).join(', ');
       const body = win.map(id => clsBlock(id, false)).concat(cs.map(c => '- 수업과정 : 정규 ' + c.n + '\n- 수업시간 : ' + (slots || '협의') + '\n- 수업횟수 : ' + (c.cnt ? '총 ' + c.cnt + '회' : '협의') + '\n- 수업 시작일 : 따로 안내드린 날짜')).join('\n\n');
-      return '[수강 확정 안내]\n\n안녕하세요.\n랑이쌤컴퓨터입니다.\n\n결제가 확인되어 ' + r.name + ' 학생의 윈터스쿨 수업이 확정되었습니다.\n신청해 주셔서 감사합니다.\n\n■ 확정된 수업\n' + body + '\n\n' + FIRSTCLS +
+      return '[수강 확정 안내]\n\n안녕하세요.\n랑이쌤컴퓨터입니다.\n\n결제가 확인되어 수강이 최종 확정되었습니다.\n신청해 주셔서 감사합니다.\n\n■ 확정된 수업\n' + body + '\n\n' + FIRSTCLS +
         '\n\n' + ABSENT + '\n\n첫 수업에서 반갑게 만나겠습니다.\n감사합니다.';
     }
     if (kind === 'wait') {
-      return '[방학특강 대기 접수 안내]\n\n안녕하세요.\n랑이쌤컴퓨터입니다.\n\n' + r.name + ' 학생이 신청하신 반의 정원이 모두 차서 대기로 접수되었습니다.\n\n■ 대기 접수 내용\n' + win.map(id => clsBlock(id, false)).join('\n\n') +
+      return '[방학특강 대기 접수 안내]\n\n안녕하세요.\n랑이쌤컴퓨터입니다.\n\n신청하신 반의 정원이 모두 차서 대기로 접수되었습니다.\n\n■ 대기 접수 내용\n' + win.map(id => clsBlock(id, false)).join('\n\n') +
         '\n\n■ 안내 사항\n- 미결제자가 생기면 바로 연락드리겠습니다.\n- 자리가 확정된 후 결제 안내를 드리니, 지금은 결제하지 않으셔도 됩니다.\n- 시간이 맞지 않으시면 정규 시간표에서 가능한 시간으로도 신청하실 수 있습니다.\n\n기다려 주셔서 감사합니다.';
     }
     if (kind === 'reg') {
       const cs = (r.ids || []).filter(id => String(id).slice(0, 2) === 'C:').map(id => WS.regCourse(String(id).slice(2))).filter(Boolean);
       const slots = (r.ids || []).filter(id => String(id).slice(0, 2) === 'R:').map(id => WS.regSlotTxt(WS.regSlot(String(id).slice(2)))).filter(Boolean).join(', ');
       const body = cs.length ? cs.map(c => '- 수업과정 : 정규 ' + c.n + '\n- 수업시간 : ' + (slots || '협의') + '\n- 수업횟수 : ' + (c.cnt ? '총 ' + c.cnt + '회' : '협의') + '\n- 수업료 : ' + wonTxt(c.fee)).join('\n\n') : '- 수업시간 : ' + (slots || '협의');
-      return '[정규 수업 신청 확인]\n\n안녕하세요.\n랑이쌤컴퓨터입니다.\n\n' + r.name + ' 학생의 정규 시간 수업 신청이 접수되어 안내드립니다.\n\n■ 수업 안내\n' + body + '\n\n' + FIRSTCLS +
+      return '[정규 수업 신청 확인]\n\n안녕하세요.\n랑이쌤컴퓨터입니다.\n\n신청하신 정규 시간 수업이 접수되어 안내드립니다.\n\n■ 수업 안내\n' + body + '\n\n' + FIRSTCLS +
         '\n\n■ 안내 사항\n- 수업 시작일을 확인하여 다시 연락드리겠습니다.\n- 시작일이 정해지면 결제 방법을 함께 안내드립니다.\n- 결제가 완료되면 최종 접수가 확정됩니다.\n\n' + ABSENT + '\n\n감사합니다.';
     }
     const rc = (/현금영수증: ([^\]\/]+)/.exec(r.memoParent || '') || [])[1];
     const pay = kind === 'card'
       ? '■ 결제 안내\n- 결제 방법 : 비대면 카드결제\n- 카카오톡 결제선생으로 카드결제 링크를 보내드립니다.\n- 링크를 받으신 후 2일 이내에 결제 부탁드립니다.\n- 결제가 완료되면 최종 접수가 확정됩니다.'
       : '■ 결제 안내\n- 결제 방법 : 계좌이체\n- 입금 계좌 : SC제일은행 243-20-156687 (예금주 하승아)\n- 접수 후 2일 이내에 입금 부탁드립니다.\n- 현금영수증은 ' + (rc ? rc.trim() : (r.phone || '보호자 연락처')) + '(으)로 발행됩니다.\n- 결제가 완료되면 최종 접수가 확정됩니다.';
-    return '[방학특강 접수 확인]\n\n안녕하세요.\n랑이쌤컴퓨터입니다.\n\n' + r.name + ' 학생의 윈터스쿨 접수가 확인되어 안내드립니다.\n\n■ 수업 안내\n' + win.map(id => clsBlock(id, true)).join('\n\n') +
+    return '[방학특강 접수 확인]\n\n안녕하세요.\n랑이쌤컴퓨터입니다.\n\n신청하신 방학특강 접수가 확인되어 안내드립니다.\n\n■ 수업 안내\n' + win.map(id => clsBlock(id, true)).join('\n\n') +
       '\n\n' + FIRSTCLS + '\n\n' + BOOK + '\n\n' + pay + '\n\n' + ABSENT + '\n\n원활한 수업 운영을 위해 안내 사항을 확인 부탁드립니다.\n\n감사합니다.';
   }
 
