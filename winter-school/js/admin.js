@@ -12,7 +12,7 @@
   const feeOf = r => (r.ids || []).reduce((a, id) => a + (S.CL[id] ? S.CL[id].fee : WS.regFee(id)), 0);
   const PWK = 'ws27-admin-pw', DK = 'ws27-admin-draft';
   let PW = '';
-  let ROWS = [];
+  let ROWS = [], TESTS = [];
   let STATE = null, BASE = '', dirty = false, saving = false, FIRST = false;
   let FILTER = 'all', MON = '1';
 
@@ -51,10 +51,11 @@
     const r = await WS.call({ action: 'list', pw: PW });
     if (!r || !r.ok) { if (r && r.error === 'auth') return logout('비밀번호가 바뀌었어요. 다시 로그인해 주세요.'); toast('접수 목록을 불러오지 못했어요.'); return; }
     ROWS = (r.rows || []).slice().sort((a, b) => (b.at || '').localeCompare(a.at || ''));
+    TESTS = r.tests || [];
     const cnt = {};
     ROWS.forEach(x => { if (x.status !== '취소' && x.status !== '대기') (x.ids || []).forEach(id => { cnt[id] = (cnt[id] || 0) + 1; }); });
     S.counts = cnt;
-    renderRegs();
+    renderRegs(); renderTests();
     const d = new Date();
     $('#syncInfo').textContent = (WS.DEMO ? '데모 모드 · ' : '') + '마지막으로 불러온 때 ' + d.getHours() + ':' + pad(d.getMinutes());
   }
@@ -140,7 +141,7 @@
   document.head.appendChild(css);
   const rowOf = no => ROWS.find(x => x.no === no);
   /* 접수 안내 메시지 4종: 계좌이체 / 카드결제 / 대기 접수 / 정규 시간 신청 */
-  const MSG_KINDS = [['bank', '계좌이체'], ['card', '카드결제'], ['wait', '대기 접수'], ['reg', '정규 시간'], ['done', '수강 확정']];
+  const MSG_KINDS = [['bank', '계좌이체'], ['card', '카드결제'], ['wait', '대기 접수'], ['reg', '정규 시간'], ['done', '수강 확정'], ['test', '진단평가 링크']];
   function msgKind(r) {
     if (r.status === '등록 확정') return 'done';
     if (r.status === '대기') return 'wait';
@@ -160,35 +161,37 @@
   function msgOf(r, kind) {
     kind = kind || msgKind(r);
     const win = (r.ids || []).filter(id => S.CL[id]);
+    if (kind === 'test') return testMsg(r);
     if (kind === 'done') {
       const cs = (r.ids || []).filter(id => String(id).slice(0, 2) === 'C:').map(id => WS.regCourse(String(id).slice(2))).filter(Boolean);
       const slots = (r.ids || []).filter(id => String(id).slice(0, 2) === 'R:').map(id => WS.regSlotTxt(WS.regSlot(String(id).slice(2)))).filter(Boolean).join(', ');
       const body = win.map(id => clsBlock(id, false)).concat(cs.map(c => '- 수업과정 : 정규 ' + c.n + '\n- 수업시간 : ' + (slots || '협의') + '\n- 수업횟수 : ' + (c.cnt ? '총 ' + c.cnt + '회' : '협의') + '\n- 수업 시작일 : 따로 안내드린 날짜')).join('\n\n');
-      return '[수강 확정 안내]\n\n안녕하세요.\n랑이쌤컴퓨터입니다.\n\n결제가 확인되어 수강이 최종 확정되었습니다.\n신청해 주셔서 감사합니다.\n\n■ 확정된 수업\n' + body + '\n\n' + FIRSTCLS +
+      return '[수강 확정 안내]\n\n안녕하세요.\n랑이쌤컴퓨터입니다.\n\n결제가 확인되어 ' + r.name + ' 학생의 윈터스쿨 수업이 확정되었습니다.\n신청해 주셔서 감사합니다.\n\n■ 확정된 수업\n' + body + '\n\n' + FIRSTCLS +
         '\n\n' + ABSENT + '\n\n첫 수업에서 반갑게 만나겠습니다.\n감사합니다.';
     }
     if (kind === 'wait') {
-      return '[방학특강 대기 접수 안내]\n\n안녕하세요.\n랑이쌤컴퓨터입니다.\n\n신청하신 반의 정원이 모두 차서 대기로 접수되었습니다.\n\n■ 대기 접수 내용\n' + win.map(id => clsBlock(id, false)).join('\n\n') +
+      return '[방학특강 대기 접수 안내]\n\n안녕하세요.\n랑이쌤컴퓨터입니다.\n\n' + r.name + ' 학생이 신청하신 반의 정원이 모두 차서 대기로 접수되었습니다.\n\n■ 대기 접수 내용\n' + win.map(id => clsBlock(id, false)).join('\n\n') +
         '\n\n■ 안내 사항\n- 미결제자가 생기면 바로 연락드리겠습니다.\n- 자리가 확정된 후 결제 안내를 드리니, 지금은 결제하지 않으셔도 됩니다.\n- 시간이 맞지 않으시면 정규 시간표에서 가능한 시간으로도 신청하실 수 있습니다.\n\n기다려 주셔서 감사합니다.';
     }
     if (kind === 'reg') {
       const cs = (r.ids || []).filter(id => String(id).slice(0, 2) === 'C:').map(id => WS.regCourse(String(id).slice(2))).filter(Boolean);
       const slots = (r.ids || []).filter(id => String(id).slice(0, 2) === 'R:').map(id => WS.regSlotTxt(WS.regSlot(String(id).slice(2)))).filter(Boolean).join(', ');
       const body = cs.length ? cs.map(c => '- 수업과정 : 정규 ' + c.n + '\n- 수업시간 : ' + (slots || '협의') + '\n- 수업횟수 : ' + (c.cnt ? '총 ' + c.cnt + '회' : '협의') + '\n- 수업료 : ' + wonTxt(c.fee)).join('\n\n') : '- 수업시간 : ' + (slots || '협의');
-      return '[정규 수업 신청 확인]\n\n안녕하세요.\n랑이쌤컴퓨터입니다.\n\n신청하신 정규 시간 수업이 접수되어 안내드립니다.\n\n■ 수업 안내\n' + body + '\n\n' + FIRSTCLS +
+      return '[정규 수업 신청 확인]\n\n안녕하세요.\n랑이쌤컴퓨터입니다.\n\n' + r.name + ' 학생의 정규 시간 수업 신청이 접수되어 안내드립니다.\n\n■ 수업 안내\n' + body + '\n\n' + FIRSTCLS +
         '\n\n■ 안내 사항\n- 수업 시작일을 확인하여 다시 연락드리겠습니다.\n- 시작일이 정해지면 결제 방법을 함께 안내드립니다.\n- 결제가 완료되면 최종 접수가 확정됩니다.\n\n' + ABSENT + '\n\n감사합니다.';
     }
     const rc = (/현금영수증: ([^\]\/]+)/.exec(r.memoParent || '') || [])[1];
     const pay = kind === 'card'
       ? '■ 결제 안내\n- 결제 방법 : 비대면 카드결제\n- 카카오톡 결제선생으로 카드결제 링크를 보내드립니다.\n- 링크를 받으신 후 2일 이내에 결제 부탁드립니다.\n- 결제가 완료되면 최종 접수가 확정됩니다.'
       : '■ 결제 안내\n- 결제 방법 : 계좌이체\n- 입금 계좌 : SC제일은행 243-20-156687 (예금주 하승아)\n- 접수 후 2일 이내에 입금 부탁드립니다.\n- 현금영수증은 ' + (rc ? rc.trim() : (r.phone || '보호자 연락처')) + '(으)로 발행됩니다.\n- 결제가 완료되면 최종 접수가 확정됩니다.';
-    return '[방학특강 접수 확인]\n\n안녕하세요.\n랑이쌤컴퓨터입니다.\n\n신청하신 방학특강 접수가 확인되어 안내드립니다.\n\n■ 수업 안내\n' + win.map(id => clsBlock(id, true)).join('\n\n') +
+    return '[방학특강 접수 확인]\n\n안녕하세요.\n랑이쌤컴퓨터입니다.\n\n' + r.name + ' 학생의 윈터스쿨 접수가 확인되어 안내드립니다.\n\n■ 수업 안내\n' + win.map(id => clsBlock(id, true)).join('\n\n') +
       '\n\n' + FIRSTCLS + '\n\n' + BOOK + '\n\n' + pay + '\n\n' + ABSENT + '\n\n원활한 수업 운영을 위해 안내 사항을 확인 부탁드립니다.\n\n감사합니다.';
   }
 
-  function openStu(no) {
+  function openStu(no, kind) {
     const r = rowOf(no); if (!r) return;
     if (SD.no !== no) { SD.msg = ''; SD.msgNo = ''; SD.kind = msgKind(rowOf(no)); }
+    if (kind) { SD.kind = kind; SD.msg = ''; SD.msgNo = ''; }
     SD.no = no; SD.pick = new Set((r.ids || []).filter(id => S.CL[id])); SD.arm = false;
     drawStu();
     if (!sdlg.open) sdlg.showModal();
@@ -225,6 +228,7 @@
         return '<label><input class="form-check-input mt-1" type="checkbox" value="' + esc(c.id) + '"' + (SD.pick.has(c.id) ? ' checked' : '') + '><span><b>' + esc(k.nm) + '</b><small>' + esc(k.day + ' ' + k.t) + ' · ' + (s.cap ? '<span class="' + (s.full ? 'full' : '') + '">' + s.n + '/' + s.cap + '명' + (s.full ? ' 마감' : '') + '</span>' : s.n + '명') + '</small></span></label>';
       }).join('') + '</div>' +
       '<div class="d-flex align-items-center gap-2 mt-2"><button type="button" class="btn btn-primary btn-sm" data-sd="cls">반 변경 저장</button><span class="small text-secondary" id="sdClsMsg">체크를 바꾼 뒤 저장을 눌러 주세요. 바꾼 내용은 기록에 남아요.</span></div>' +
+      testSection(r) +
       '<h3>접수 안내 메시지</h3><div class="btn-group btn-group-sm mb-2" role="group" aria-label="메시지 종류">' + MSG_KINDS.map(([k, l]) => '<button type="button" class="btn ' + (k === SD.kind ? 'btn-primary' : 'btn-outline-primary') + '" data-sd="kind" data-k="' + k + '">' + l + '</button>').join('') + '</div>' +
       '<textarea class="form-control sd-msg" id="sdMsg" rows="12">' + esc(msgOf(r, SD.kind)) + '</textarea>' +
       '<div class="d-flex align-items-center gap-2 mt-2"><button type="button" class="btn btn-primary btn-sm" data-sd="copy">메시지 복사</button><span class="small text-secondary" id="sdMsgTip">복사해서 카카오톡이나 문자에 붙여 넣으세요. 보내기 전에 고쳐도 돼요.</span></div>' +
@@ -251,6 +255,11 @@
     if (b.dataset.sd === 'note') addNote();
     if (b.dataset.sd === 'cls') saveCls(b);
     if (b.dataset.sd === 'copy') copyMsg();
+    if (b.dataset.sd === 'tIssue') testIssue(b);
+    if (b.dataset.sd === 'tCopy') copyLink();
+    if (b.dataset.sd === 'tSet') testIssue(b, b.dataset.set);
+    if (b.dataset.sd === 'tReset') testReset(b);
+    if (b.dataset.sd === 'tMsg') { SD.kind = 'test'; SD.msg = ''; SD.msgNo = ''; drawStu(); const ta = $('#sdMsg'); if (ta) ta.scrollIntoView({ block: 'center' }); }
     if (b.dataset.sd === 'kind') { SD.kind = b.dataset.k; SD.msg = ''; SD.msgNo = ''; const ta = $('#sdMsg'); if (ta) delete ta.dataset.edited; drawStu(); }
   });
   sdlg.addEventListener('close', () => { SD.no = ''; SD.msg = ''; SD.msgNo = ''; });
@@ -296,6 +305,103 @@
       SD.pick = new Set(((again || r).ids || []).filter(id => S.CL[id])); SD.arm = false;
       drawStu();
     } else { btn.disabled = false; btn.textContent = '반 변경 저장'; const el = $('#sdClsMsg'); if (el) { el.textContent = '저장되지 않았어요. 앱스 스크립트에 새 Code.gs를 붙여 넣고 "새 버전"으로 배포해 주세요.'; el.className = 'small text-danger fw-bold'; } }
+  }
+
+  /* ---------- 진단평가 ---------- */
+  const SETS = { e: '초등용', m: '중학생용' };
+  const SELF = ['못해요', '조금 알아요', '모두 알아요'];
+  const testOf = no => TESTS.find(t => t.no === no) || null;
+  const testUrl = t => new URL('test.html?c=' + t.code, location.href).href;
+  const defSet = r => /^초/.test(String(r.grade || '').trim()) ? 'e' : 'm';
+  const tState = t => !t ? '링크 없음' : t.status || '풀기 전';
+  const tBadge = s => ({ '링크 없음': 'text-bg-light border', '풀기 전': 'text-bg-info', '푸는 중': 'text-bg-warning', '완료': 'text-bg-success' })[s] || 'text-bg-light';
+  const isCoding = r => (r.ids || []).some(id => (S.CL[id] && S.CL[id].g === 'code') || /파이썬|코딩/.test(clsName(id)));
+  function sumHTML(s) {
+    return '<b>' + esc(s.level) + '</b>' + (s.basicNeed ? '<br><span class="badge text-bg-warning">컴퓨터 기초 먼저</span>' : '') + (s.kbNeed ? '<br><span class="badge text-bg-light border">기호 입력 연습</span>' : '');
+  }
+  function renderTests() {
+    if (!$('#tBody')) return;
+    const q = $('#tq').value.trim().toLowerCase(), fs = $('#tSt').value, fl = $('#tLv').value, py = $('#tPy').checked;
+    const live = ROWS.filter(r => r.status !== '취소');
+    const all = live.map(r => ({ r, t: testOf(r.no) }));
+    $('#tSum').innerHTML = ['링크 없음', '풀기 전', '푸는 중', '완료'].map(s => '<span class="badge ' + tBadge(s) + ' fs-6">' + s + ' ' + all.filter(x => tState(x.t) === s && (!py || x.t || isCoding(x.r))).length + '</span>').join('');
+    const list = all.filter(({ r, t }) => (!py || t || isCoding(r)) && (!fs || tState(t) === fs) && (!fl || (t && t.status === '완료' && t.sum.level === fl)) &&
+      (!q || [r.name, r.grade, r.school, r.no].join(' ').toLowerCase().indexOf(q) >= 0));
+    $('#tCount').textContent = '학생 ' + list.length + '명' + (py ? ' · 파이썬·코딩 반 신청자와 링크를 만든 학생만 보여요' : '');
+    $('#tBody').innerHTML = list.map(({ r, t }) => {
+      const st = tState(t), s = t && t.status === '완료' ? t.sum : null;
+      const done = t ? (t.items || []).filter(x => x.a && (x.a.skip || 'ok' in x.a)).length : 0;
+      return '<tr><td><button type="button" class="btn btn-link p-0 fw-bold text-start stu-open" data-open="' + esc(r.no) + '" data-kind="test">' + esc(r.name) + '</button> <span class="text-secondary">' + esc(r.grade) + '</span>' + (r.school ? '<br><small class="text-secondary">' + esc(r.school) + '</small>' : '') + '</td>' +
+        '<td>' + (t ? SETS[t.set] || '' : '<span class="text-secondary">-</span>') + '</td>' +
+        '<td><span class="badge ' + tBadge(st) + '">' + st + '</span>' + (t && t.status === '푸는 중' ? '<br><small class="text-secondary">' + done + '/15 풀었어요</small>' : '') + (t && t.end ? '<br><small class="text-secondary">' + esc(when(t.end)) + '</small>' : '') + '</td>' +
+        '<td>' + (s ? s.basic + ' / 5' : '-') + '</td><td>' + (s ? s.think + ' / 8' : '-') + '</td><td>' + (s ? s.kb + ' / 2' : '-') + '</td>' +
+        '<td>' + (s ? sumHTML(s) : '-') + '</td>' +
+        '<td class="text-nowrap"><button type="button" class="btn btn-sm ' + (t ? 'btn-outline-primary' : 'btn-primary') + '" data-open="' + esc(r.no) + '" data-kind="test">' + (!t ? '링크 만들기' : s ? '결과 보기' : '링크·메시지') + '</button></td></tr>';
+    }).join('') || '<tr><td colspan="8" class="text-secondary py-4 text-center">조건에 맞는 학생이 없어요.</td></tr>';
+  }
+  function testSection(r) {
+    const t = testOf(r.no);
+    let h = '<h3 id="sdTest">진단평가</h3>';
+    if (!t) {
+      const d = defSet(r);
+      return h + '<p class="small text-secondary mb-2">아직 링크를 만들지 않았어요. 학년에 맞는 문항을 골라 링크를 만들어 주세요. 1~5번은 같고 6~15번이 달라요.</p>' +
+        '<div class="d-flex flex-wrap gap-2"><button type="button" class="btn btn-sm ' + (d === 'e' ? 'btn-primary' : 'btn-outline-primary') + '" data-sd="tIssue" data-set="e">초등용 링크 만들기</button><button type="button" class="btn btn-sm ' + (d === 'm' ? 'btn-primary' : 'btn-outline-primary') + '" data-sd="tIssue" data-set="m">중학생용 링크 만들기</button></div><p class="small mt-2 mb-0" id="sdTestMsg"></p>';
+    }
+    const st = tState(t), s = t.sum;
+    h += '<div class="d-flex flex-wrap align-items-center gap-2 mb-2"><span class="badge ' + tBadge(st) + '">' + st + '</span><span class="small">' + (SETS[t.set] || '') + ' 문항</span>' +
+      (t.status === '풀기 전' ? '<button type="button" class="btn btn-link btn-sm p-0" data-sd="tSet" data-set="' + (t.set === 'e' ? 'm' : 'e') + '">' + SETS[t.set === 'e' ? 'm' : 'e'] + '으로 바꾸기</button>' : '') +
+      (t.start ? '<span class="small text-secondary">시작 ' + esc(when(t.start)) + '</span>' : '') + (t.end ? '<span class="small text-secondary">완료 ' + esc(when(t.end)) + '</span>' : '') + '</div>' +
+      '<div class="input-group input-group-sm mb-2" style="max-width:560px"><input class="form-control" id="sdLink" readonly value="' + esc(testUrl(t)) + '" aria-label="진단평가 링크"><button class="btn btn-outline-primary" type="button" data-sd="tCopy">링크 복사</button><button class="btn btn-primary" type="button" data-sd="tMsg">안내 메시지 보기</button></div>';
+    if (s && t.status === '완료') {
+      h += '<div class="d-flex flex-wrap gap-2 mb-2"><span class="badge text-bg-light border fs-6">컴퓨터 기초 ' + s.basic + '/5</span><span class="badge text-bg-light border fs-6">생각하는 힘 ' + s.think + '/8</span><span class="badge text-bg-light border fs-6">키보드·수학 ' + s.kb + '/2</span><span class="badge text-bg-dark fs-6">판정: ' + esc(s.level) + '</span>' +
+        (s.basicNeed ? '<span class="badge text-bg-warning fs-6">컴퓨터 기초 먼저</span>' : '') + (s.kbNeed ? '<span class="badge text-bg-warning fs-6">기호 입력 연습</span>' : '') + '</div>' +
+        '<p class="small text-secondary mb-2">시간 초과 ' + s.timeout + '개 · 못해요 ' + s.skip + '개 · "모두 알아요"라고 했는데 틀린 문항 ' + s.over + '개</p>';
+    }
+    if (t.status !== '풀기 전') {
+      h += '<div class="table-responsive" style="max-height:340px"><table class="table table-sm align-top small mb-2"><thead><tr><th>#</th><th>체크 문장</th><th>자기 체크</th><th>결과</th><th>시간</th></tr></thead><tbody>' +
+        (t.items || []).map((it, i) => {
+          const a = it.a;
+          let res = '<span class="text-secondary">-</span>';
+          if (a && a.skip) res = '<span class="text-secondary">건너뜀</span>';
+          else if (a && 'ok' in a) res = a.ok ? '<b class="text-success">정답</b>' : a.to ? '<b class="text-danger">시간 초과</b>' + (a.reload ? '<br><span class="text-secondary">(새로고침·창 닫기)</span>' : '') : '<b class="text-danger">오답</b><br><span class="text-secondary">고른 답: ' + esc(a.c) + '</span><br><span class="text-secondary">정답: ' + esc(it.ans) + '</span>';
+          const warn = a && a.s === 2 && 'ok' in a && !a.ok;
+          return '<tr' + (i === 5 || i === 13 ? ' style="border-top:2px solid #d9c7b9"' : '') + '><td>' + (i + 1) + '</td><td>' + esc(it.k) + '</td><td class="text-nowrap' + (warn ? ' text-danger fw-bold' : '') + '">' + (a && a.s != null ? SELF[a.s] : '-') + '</td><td>' + res + '</td><td class="text-nowrap">' + (a && a.ms && !a.skip ? (a.ms / 1000).toFixed(1) + '초' : '') + '</td></tr>';
+        }).join('') + '</tbody></table></div>' +
+        '<button type="button" class="btn btn-outline-danger btn-sm" data-sd="tReset">다시 풀게 하기</button> <span class="small text-secondary">지금 결과를 지우고 같은 링크로 처음부터 다시 풀어요. 이전 결과는 기록에 남아요.</span>';
+    }
+    return h + '<p class="small mt-2 mb-0" id="sdTestMsg"></p>';
+  }
+  function testFail(r) {
+    const m = oldServer(r) ? '앱스 스크립트에 새 Code.gs를 붙여 넣고 "새 버전"으로 배포해야 진단평가를 쓸 수 있어요.' : '저장하지 못했어요' + (r && r.error ? ' (' + r.error + ')' : '') + '. 잠시 뒤 다시 눌러 주세요.';
+    toast(m); const el = $('#sdTestMsg'); if (el) { el.textContent = m; el.className = 'small mt-2 mb-0 text-danger fw-bold'; }
+  }
+  async function testIssue(btn, set) {
+    const no = SD.no; set = set || btn.dataset.set;
+    btn.disabled = true;
+    let r = null; try { r = await WS.call({ action: 'testIssue', pw: PW, no, set }); } catch (x) { r = null; }
+    if (r && r.ok) { SD.kind = 'test'; SD.msg = ''; SD.msgNo = ''; await loadRegs(); toast(set === 'm' ? '중학생용 링크를 준비했어요.' : '초등용 링크를 준비했어요.'); }
+    else { btn.disabled = false; testFail(r); }
+  }
+  async function testReset(btn) {
+    if (btn.dataset.arm !== '1') { btn.dataset.arm = '1'; btn.textContent = '한 번 더 누르면 초기화돼요'; return; }
+    btn.disabled = true;
+    let r = null; try { r = await WS.call({ action: 'testReset', pw: PW, no: SD.no }); } catch (x) { r = null; }
+    if (r && r.ok) { await loadRegs(); toast('다시 풀 수 있게 초기화했어요. 같은 링크를 쓰면 돼요.'); }
+    else { btn.disabled = false; testFail(r); }
+  }
+  async function copyLink() {
+    const el = $('#sdLink'); if (!el) return;
+    let ok = await WS.copyText(el.value);
+    if (!ok) { el.focus(); el.select(); try { ok = document.execCommand('copy'); } catch (e) { ok = false; } }
+    toast(ok ? '링크를 복사했어요.' : '칸을 눌러 Ctrl+C로 복사해 주세요.');
+  }
+  function testMsg(r) {
+    const t = testOf(r.no);
+    if (!t) return '먼저 위의 "진단평가"에서 초등용 또는 중학생용 링크를 만들어 주세요.\n링크를 만들면 이 칸에 보낼 메시지가 나와요.';
+    const first = (r.ids || []).filter(id => S.CL[id]).map(id => (S.CL[id].iso || [])[0]).filter(Boolean).sort()[0];
+    const due = first ? '첫 수업일인 ' + WS.fmt(first) + ' 전날까지' : '첫 수업 전날까지';
+    return '[수업 전 진단평가 안내]\n\n안녕하세요.\n랑이쌤컴퓨터입니다.\n\n' + r.name + ' 학생의 수업 전 진단평가 링크를 보내 드립니다.\n아이 수준을 미리 확인해 입문·활용 단계에 맞춰 수업하기 위한 것이니, 부담 없이 풀게 해 주세요.\n\n■ 진단평가 링크\n' + testUrl(t) +
+      '\n\n■ 풀기 전에 확인해 주세요\n- ' + due + ' 풀어 주세요.\n- 모두 15문항이고 10~15분 정도 걸립니다.\n- 키보드 문항이 있어 컴퓨터(PC)에서 여는 것을 권합니다.\n- 문항마다 먼저 "못해요 / 조금 알아요 / 모두 알아요"를 고르고, 알아요를 고르면 확인 문제가 나옵니다.\n- 확인 문제는 15초~45초 안에 풀어야 하며, 시간이 지나면 다음 문제로 넘어갑니다.\n- 한 문제는 한 번만 풀 수 있고, 앞 문제로 돌아갈 수 없습니다.\n- 푸는 도중 새로고침하거나 창을 닫으면 그 문제는 시간 초과로 처리됩니다.\n- 검색하거나 다른 사람의 도움 없이 아이 혼자 풀게 해 주세요.\n\n결과는 수업 방향을 정하는 데만 사용합니다.\n감사합니다.';
   }
 
   /* ---------- 시간표 편집 ---------- */
@@ -496,10 +602,11 @@
     if (t.dataset.tab) {
       document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b === t));
       $('#tab-regs').hidden = t.dataset.tab !== 'regs'; $('#tab-tt').hidden = t.dataset.tab !== 'tt';
+      if ($('#tab-test')) { $('#tab-test').hidden = t.dataset.tab !== 'test'; if (t.dataset.tab === 'test') renderTests(); }
       if (t.dataset.tab === 'tt') tt();
       return;
     }
-    if (t.dataset.open) { openStu(t.dataset.open); return; }
+    if (t.dataset.open) { openStu(t.dataset.open, t.dataset.kind); if (t.dataset.kind) setTimeout(() => { const x = $('#sdTest'); if (x) x.scrollIntoView({ block: 'start' }); }, 60); return; }
     if (t.dataset.edit) { openEditor(t.dataset.edit); return; }
     if (t.dataset.f) { FILTER = t.dataset.f; syncTabs(); tt(); return; }
     if (t.dataset.m) { MON = t.dataset.m; syncTabs(); tt(); return; }
@@ -525,6 +632,8 @@
     if (e.target.matches('[data-status]')) { if (await update(no, { status: e.target.value })) { toast(no + ' 상태를 "' + e.target.value + '"(으)로 바꿨어요.'); loadRegs(); } }
   });
   ['#q', '#fCls', '#fSt'].forEach(s => $(s).addEventListener('input', renderRegs));
+  ['#tq', '#tSt', '#tLv', '#tPy'].forEach(s => { const el = $(s); if (el) el.addEventListener('input', renderTests); });
+  if ($('#tReload')) $('#tReload').addEventListener('click', () => loadRegs());
   $('#reloadBtn').addEventListener('click', () => loadRegs());
   $('#copyBtn').addEventListener('click', async () => { if (await WS.copyText(tsv())) toast('복사했어요. 엑셀이나 구글 시트에 붙여 넣으세요.'); else toast('복사하지 못했어요. 구글 시트에서 바로 보셔도 돼요.'); });
   addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
