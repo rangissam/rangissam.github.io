@@ -139,24 +139,56 @@
     '.memo-peek{display:block;width:100%;text-align:left;background:#faf7f4;border:1px dashed #d9c7b9;border-radius:8px;padding:.35rem .5rem;font-size:.85rem;line-height:1.35;color:inherit}.memo-peek:hover{border-color:#e95420;background:#fff4ee}.memo-peek .mp-t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap}.memo-peek small{display:block;color:#86685b;margin-top:.15rem}.stu-open{font-size:1rem;text-decoration:underline;text-underline-offset:3px}';
   document.head.appendChild(css);
   const rowOf = no => ROWS.find(x => x.no === no);
-  /* 접수 확인 안내 메시지 (원장님 문구 그대로, 반 정보만 채워 넣어요) */
-  function msgOf(r) {
-    const blocks = (r.ids || []).map(id => {
-      const k = S.CL[id];
-      if (k) {
-        const iso = k.iso || [], per = iso.length ? WS.fmt(iso[0]) + (iso.length > 1 ? ' ~ ' + WS.fmt(iso[iso.length - 1]) : '') : '날짜 협의';
-        const cnt = WS.isCert(id) ? '' : ' (총 ' + iso.length + '회)';
-        return '- 수업과정 : ' + k.nm + '\n- 수업기간 : ' + per + cnt + (WS.isCert(id) ? ' (자격증 종류에 따라 준비 횟수가 정해져요)' : '') + '\n- 수업시간 : ' + k.day + ' ' + k.t + '\n- 수업료 : ' + (k.fee ? k.fee.toLocaleString('ko-KR') + '원' : '상담 후 안내');
-      }
-      if (String(id).slice(0, 2) === 'C:') { const c = WS.regCourse(id.slice(2)); return c ? '- 수업과정 : 정규 ' + c.n + '\n- 수업기간 : 시작일 협의' + (c.cnt ? ' (총 ' + c.cnt + '회)' : '') + '\n- 수업시간 : ' + (r.ids || []).filter(x => String(x).slice(0, 2) === 'R:').map(x => WS.regSlotTxt(WS.regSlot(x.slice(2)))).filter(Boolean).join(', ') + '\n- 수업료 : ' + (c.fee ? c.fee.toLocaleString('ko-KR') + '원' : '상담 후 안내') : ''; }
-      return '';
-    }).filter(Boolean);
-    return '[방학특강 접수 확인]\n\n안녕하세요.\n랑이쌤컴퓨터입니다.\n\n신청하신 방학특강 접수가 확인되어 안내드립니다.\n\n■ 수업 안내\n' + blocks.join('\n\n') +
-      '\n\n■ 교재 안내\n- 별도 교재 없이 원장이 직접 구성한 전용 웹앱을 활용하여 이론 학습부터 실습까지 체계적으로 진행합니다.\n\n■ 결제 안내\n- 현금 방문 결제\n- 결제가 완료되면 최종 접수가 확정됩니다.\n\n■ 결석 및 보강 안내\n- 결석 시 반드시 1일 전까지 사전 연락을 주셔야 보강이 가능합니다.\n- 보강은 수업 기간 중 1회에 한해 가능합니다.\n- 사전 연락 없는 무단결석은 보강이 어렵습니다.\n- 보강 시간은 협의하여 조율합니다.\n\n원활한 수업 운영을 위해 안내 사항을 확인 부탁드립니다.\n\n감사합니다.';
+  /* 접수 안내 메시지 4종: 계좌이체 / 카드결제 / 대기 접수 / 정규 시간 신청 */
+  const MSG_KINDS = [['bank', '계좌이체'], ['card', '카드결제'], ['wait', '대기 접수'], ['reg', '정규 시간'], ['done', '수강 확정']];
+  function msgKind(r) {
+    if (r.status === '등록 확정') return 'done';
+    if (r.status === '대기') return 'wait';
+    if ((r.ids || []).some(id => /^(R|C):/.test(String(id)))) return 'reg';
+    return /카드/.test(tagOf(RE_PAY, r.memoParent)) ? 'card' : 'bank';
   }
+  const ABSENT = '■ 결석 및 보강 안내\n- 결석 시 반드시 1일 전까지 사전 연락을 주셔야 보강이 가능합니다.\n- 보강은 수업 기간 중 1회에 한해 가능합니다.\n- 사전 연락 없는 무단결석은 보강이 어렵습니다.\n- 보강 시간은 협의하여 조율합니다.';
+  const FIRSTCLS = '✏️ 첫 수업 안내\n· 첫 수업 전에 간단한 진단평가로 아이 수준을 확인하고, 입문·활용 단계에 맞춰 수업합니다. 수업 시작 전에 진단평가 링크를 보내 드리겠습니다.';
+  const BOOK = '■ 교재 안내\n- 별도 교재 없이 원장이 직접 구성한 전용 웹앱을 활용하여 이론 학습부터 실습까지 체계적으로 진행합니다.';
+  const wonTxt = n => n ? n.toLocaleString('ko-KR') + '원' : '상담 후 안내';
+  function clsBlock(id, withFee) {
+    const k = S.CL[id]; if (!k) return '';
+    const iso = k.iso || [], cert = WS.isCert(id);
+    const days = iso.length ? iso.map(WS.fmt).join(', ') + (cert ? '' : ' (총 ' + iso.length + '회)') : '수업일 협의';
+    return '- 수업과정 : ' + k.nm + '\n- 수업일자 : ' + days + (cert ? '\n  (자격증 종류에 따라 준비 횟수가 정해집니다)' : '') + '\n- 수업시간 : ' + k.day + ' ' + k.t + (withFee ? '\n- 수업료 : ' + wonTxt(k.fee) : '');
+  }
+  function msgOf(r, kind) {
+    kind = kind || msgKind(r);
+    const win = (r.ids || []).filter(id => S.CL[id]);
+    if (kind === 'done') {
+      const cs = (r.ids || []).filter(id => String(id).slice(0, 2) === 'C:').map(id => WS.regCourse(String(id).slice(2))).filter(Boolean);
+      const slots = (r.ids || []).filter(id => String(id).slice(0, 2) === 'R:').map(id => WS.regSlotTxt(WS.regSlot(String(id).slice(2)))).filter(Boolean).join(', ');
+      const body = win.map(id => clsBlock(id, false)).concat(cs.map(c => '- 수업과정 : 정규 ' + c.n + '\n- 수업시간 : ' + (slots || '협의') + '\n- 수업횟수 : ' + (c.cnt ? '총 ' + c.cnt + '회' : '협의') + '\n- 수업 시작일 : 따로 안내드린 날짜')).join('\n\n');
+      return '[수강 확정 안내]\n\n안녕하세요.\n랑이쌤컴퓨터입니다.\n\n결제가 확인되어 수강이 최종 확정되었습니다.\n신청해 주셔서 감사합니다.\n\n■ 확정된 수업\n' + body + '\n\n' + FIRSTCLS +
+        '\n\n' + ABSENT + '\n\n첫 수업에서 반갑게 만나겠습니다.\n감사합니다.';
+    }
+    if (kind === 'wait') {
+      return '[방학특강 대기 접수 안내]\n\n안녕하세요.\n랑이쌤컴퓨터입니다.\n\n신청하신 반의 정원이 모두 차서 대기로 접수되었습니다.\n\n■ 대기 접수 내용\n' + win.map(id => clsBlock(id, false)).join('\n\n') +
+        '\n\n■ 안내 사항\n- 미결제자가 생기면 바로 연락드리겠습니다.\n- 자리가 확정된 후 결제 안내를 드리니, 지금은 결제하지 않으셔도 됩니다.\n- 시간이 맞지 않으시면 정규 시간표에서 가능한 시간으로도 신청하실 수 있습니다.\n\n기다려 주셔서 감사합니다.';
+    }
+    if (kind === 'reg') {
+      const cs = (r.ids || []).filter(id => String(id).slice(0, 2) === 'C:').map(id => WS.regCourse(String(id).slice(2))).filter(Boolean);
+      const slots = (r.ids || []).filter(id => String(id).slice(0, 2) === 'R:').map(id => WS.regSlotTxt(WS.regSlot(String(id).slice(2)))).filter(Boolean).join(', ');
+      const body = cs.length ? cs.map(c => '- 수업과정 : 정규 ' + c.n + '\n- 수업시간 : ' + (slots || '협의') + '\n- 수업횟수 : ' + (c.cnt ? '총 ' + c.cnt + '회' : '협의') + '\n- 수업료 : ' + wonTxt(c.fee)).join('\n\n') : '- 수업시간 : ' + (slots || '협의');
+      return '[정규 수업 신청 확인]\n\n안녕하세요.\n랑이쌤컴퓨터입니다.\n\n신청하신 정규 시간 수업이 접수되어 안내드립니다.\n\n■ 수업 안내\n' + body + '\n\n' + FIRSTCLS +
+        '\n\n■ 안내 사항\n- 수업 시작일을 확인하여 다시 연락드리겠습니다.\n- 시작일이 정해지면 결제 방법을 함께 안내드립니다.\n- 결제가 완료되면 최종 접수가 확정됩니다.\n\n' + ABSENT + '\n\n감사합니다.';
+    }
+    const rc = (/현금영수증: ([^\]\/]+)/.exec(r.memoParent || '') || [])[1];
+    const pay = kind === 'card'
+      ? '■ 결제 안내\n- 결제 방법 : 비대면 카드결제\n- 카카오톡 결제선생으로 카드결제 링크를 보내드립니다.\n- 링크를 받으신 후 2일 이내에 결제 부탁드립니다.\n- 결제가 완료되면 최종 접수가 확정됩니다.'
+      : '■ 결제 안내\n- 결제 방법 : 계좌이체\n- 입금 계좌 : SC제일은행 243-20-156687 (예금주 하승아)\n- 접수 후 2일 이내에 입금 부탁드립니다.\n- 현금영수증은 ' + (rc ? rc.trim() : (r.phone || '보호자 연락처')) + '(으)로 발행됩니다.\n- 결제가 완료되면 최종 접수가 확정됩니다.';
+    return '[방학특강 접수 확인]\n\n안녕하세요.\n랑이쌤컴퓨터입니다.\n\n신청하신 방학특강 접수가 확인되어 안내드립니다.\n\n■ 수업 안내\n' + win.map(id => clsBlock(id, true)).join('\n\n') +
+      '\n\n' + FIRSTCLS + '\n\n' + BOOK + '\n\n' + pay + '\n\n' + ABSENT + '\n\n원활한 수업 운영을 위해 안내 사항을 확인 부탁드립니다.\n\n감사합니다.';
+  }
+
   function openStu(no) {
     const r = rowOf(no); if (!r) return;
-    if (SD.no !== no) { SD.msg = ''; SD.msgNo = ''; }
+    if (SD.no !== no) { SD.msg = ''; SD.msgNo = ''; SD.kind = msgKind(rowOf(no)); }
     SD.no = no; SD.pick = new Set((r.ids || []).filter(id => S.CL[id])); SD.arm = false;
     drawStu();
     if (!sdlg.open) sdlg.showModal();
@@ -193,7 +225,8 @@
         return '<label><input class="form-check-input mt-1" type="checkbox" value="' + esc(c.id) + '"' + (SD.pick.has(c.id) ? ' checked' : '') + '><span><b>' + esc(k.nm) + '</b><small>' + esc(k.day + ' ' + k.t) + ' · ' + (s.cap ? '<span class="' + (s.full ? 'full' : '') + '">' + s.n + '/' + s.cap + '명' + (s.full ? ' 마감' : '') + '</span>' : s.n + '명') + '</small></span></label>';
       }).join('') + '</div>' +
       '<div class="d-flex align-items-center gap-2 mt-2"><button type="button" class="btn btn-primary btn-sm" data-sd="cls">반 변경 저장</button><span class="small text-secondary" id="sdClsMsg">체크를 바꾼 뒤 저장을 눌러 주세요. 바꾼 내용은 기록에 남아요.</span></div>' +
-      '<h3>접수 안내 메시지</h3><textarea class="form-control sd-msg" id="sdMsg" rows="10">' + esc(msgOf(r)) + '</textarea>' +
+      '<h3>접수 안내 메시지</h3><div class="btn-group btn-group-sm mb-2" role="group" aria-label="메시지 종류">' + MSG_KINDS.map(([k, l]) => '<button type="button" class="btn ' + (k === SD.kind ? 'btn-primary' : 'btn-outline-primary') + '" data-sd="kind" data-k="' + k + '">' + l + '</button>').join('') + '</div>' +
+      '<textarea class="form-control sd-msg" id="sdMsg" rows="12">' + esc(msgOf(r, SD.kind)) + '</textarea>' +
       '<div class="d-flex align-items-center gap-2 mt-2"><button type="button" class="btn btn-primary btn-sm" data-sd="copy">메시지 복사</button><span class="small text-secondary" id="sdMsgTip">복사해서 카카오톡이나 문자에 붙여 넣으세요. 보내기 전에 고쳐도 돼요.</span></div>' +
       '<h3>메모</h3><textarea class="form-control sd-memo" id="sdMemo" rows="4" maxlength="2000" placeholder="상담 내용, 결제 확인, 연락 기록 등을 적어 주세요."></textarea>' +
       '<div class="d-flex align-items-center gap-2 mt-2"><button type="button" class="btn btn-primary btn-sm" data-sd="note">메모 기록 추가</button><span class="small text-secondary" id="sdNoteMsg">Ctrl+Enter로도 저장돼요. 이전 기록은 지워지지 않아요.</span></div>' +
@@ -218,6 +251,7 @@
     if (b.dataset.sd === 'note') addNote();
     if (b.dataset.sd === 'cls') saveCls(b);
     if (b.dataset.sd === 'copy') copyMsg();
+    if (b.dataset.sd === 'kind') { SD.kind = b.dataset.k; SD.msg = ''; SD.msgNo = ''; const ta = $('#sdMsg'); if (ta) delete ta.dataset.edited; drawStu(); }
   });
   sdlg.addEventListener('close', () => { SD.no = ''; SD.msg = ''; SD.msgNo = ''; });
   sdlg.addEventListener('input', e => { if (e.target.id === 'sdMsg') e.target.dataset.edited = '1'; });
