@@ -55,7 +55,7 @@
     const cnt = {};
     ROWS.forEach(x => { if (x.status !== '취소' && x.status !== '대기') (x.ids || []).forEach(id => { cnt[id] = (cnt[id] || 0) + 1; }); });
     S.counts = cnt;
-    renderRegs(); renderTests();
+    renderRegs(); renderTests(); if (window.Roster) Roster.render();
     const d = new Date();
     $('#syncInfo').textContent = (WS.DEMO ? '데모 모드 · ' : '') + '마지막으로 불러온 때 ' + d.getHours() + ':' + pad(d.getMinutes());
   }
@@ -152,8 +152,11 @@
   const FIRSTCLS = '✏️ 첫 수업 안내\n· 첫 수업 전에 간단한 진단평가로 아이 수준을 확인하고, 입문·활용 단계에 맞춰 수업합니다. 수업 시작 전에 진단평가 링크를 보내 드리겠습니다.';
   const BOOK = '■ 교재 안내\n- 별도 교재 없이 원장이 직접 구성한 전용 웹앱을 활용하여 이론 학습부터 실습까지 체계적으로 진행합니다.';
   const wonTxt = n => n ? n.toLocaleString('ko-KR') + '원' : '상담 후 안내';
-  function clsBlock(id, withFee) {
+  function clsBlock(id, withFee, r) {
     const k = S.CL[id]; if (!k) return '';
+    /* 학생별 수업 설정(자격증반)이 있으면 그 학생의 과정과 날짜로 안내해요 */
+    const p = window.Roster && Roster.planOf(r, id);
+    if (p) return '- 수업과정 : ' + k.nm + (p.c ? ' - ' + p.c : '') + '\n- 수업일자 : ' + p.d.map(WS.fmt).join(', ') + ' (총 ' + p.d.length + '회)\n- 수업시간 : ' + k.day + ' ' + k.t + (withFee ? '\n- 수업료 : ' + wonTxt(k.fee) : '');
     const iso = k.iso || [], cert = WS.isCert(id);
     const days = iso.length ? iso.map(WS.fmt).join(', ') + (cert ? '' : ' (총 ' + iso.length + '회)') : '수업일 협의';
     return '- 수업과정 : ' + k.nm + '\n- 수업일자 : ' + days + (cert ? '\n  (자격증 종류에 따라 준비 횟수가 정해집니다)' : '') + '\n- 수업시간 : ' + k.day + ' ' + k.t + (withFee ? '\n- 수업료 : ' + wonTxt(k.fee) : '');
@@ -165,26 +168,26 @@
     if (kind === 'done') {
       const cs = (r.ids || []).filter(id => String(id).slice(0, 2) === 'C:').map(id => WS.regCourse(String(id).slice(2))).filter(Boolean);
       const slots = (r.ids || []).filter(id => String(id).slice(0, 2) === 'R:').map(id => WS.regSlotTxt(WS.regSlot(String(id).slice(2)))).filter(Boolean).join(', ');
-      const body = win.map(id => clsBlock(id, false)).concat(cs.map(c => '- 수업과정 : 정규 ' + c.n + '\n- 수업시간 : ' + (slots || '협의') + '\n- 수업횟수 : ' + (c.cnt ? '총 ' + c.cnt + '회' : '협의') + '\n- 수업 시작일 : 따로 안내드린 날짜')).join('\n\n');
-      return '[수강 확정 안내]\n\n안녕하세요.\n랑이쌤컴퓨터입니다.\n\n결제가 확인되어 수강이 최종 확정되었습니다.\n신청해 주셔서 감사합니다.\n\n■ 확정된 수업\n' + body + '\n\n' + FIRSTCLS +
+      const body = win.map(id => clsBlock(id, false, r)).concat(cs.map(c => '- 수업과정 : 정규 ' + c.n + '\n- 수업시간 : ' + (slots || '협의') + '\n- 수업횟수 : ' + (c.cnt ? '총 ' + c.cnt + '회' : '협의') + '\n- 수업 시작일 : 따로 안내드린 날짜')).join('\n\n');
+      return '[수강 확정 안내]\n\n안녕하세요.\n랑이쌤컴퓨터입니다.\n\n결제가 확인되어 ' + r.name + ' 학생의 윈터스쿨 수업이 확정되었습니다.\n신청해 주셔서 감사합니다.\n\n■ 확정된 수업\n' + body + '\n\n' + FIRSTCLS +
         '\n\n' + ABSENT + '\n\n첫 수업에서 반갑게 만나겠습니다.\n감사합니다.';
     }
     if (kind === 'wait') {
-      return '[방학특강 대기 접수 안내]\n\n안녕하세요.\n랑이쌤컴퓨터입니다.\n\n신청하신 반의 정원이 모두 차서 대기로 접수되었습니다.\n\n■ 대기 접수 내용\n' + win.map(id => clsBlock(id, false)).join('\n\n') +
+      return '[방학특강 대기 접수 안내]\n\n안녕하세요.\n랑이쌤컴퓨터입니다.\n\n' + r.name + ' 학생이 신청하신 반의 정원이 모두 차서 대기로 접수되었습니다.\n\n■ 대기 접수 내용\n' + win.map(id => clsBlock(id, false, r)).join('\n\n') +
         '\n\n■ 안내 사항\n- 미결제자가 생기면 바로 연락드리겠습니다.\n- 자리가 확정된 후 결제 안내를 드리니, 지금은 결제하지 않으셔도 됩니다.\n- 시간이 맞지 않으시면 정규 시간표에서 가능한 시간으로도 신청하실 수 있습니다.\n\n기다려 주셔서 감사합니다.';
     }
     if (kind === 'reg') {
       const cs = (r.ids || []).filter(id => String(id).slice(0, 2) === 'C:').map(id => WS.regCourse(String(id).slice(2))).filter(Boolean);
       const slots = (r.ids || []).filter(id => String(id).slice(0, 2) === 'R:').map(id => WS.regSlotTxt(WS.regSlot(String(id).slice(2)))).filter(Boolean).join(', ');
       const body = cs.length ? cs.map(c => '- 수업과정 : 정규 ' + c.n + '\n- 수업시간 : ' + (slots || '협의') + '\n- 수업횟수 : ' + (c.cnt ? '총 ' + c.cnt + '회' : '협의') + '\n- 수업료 : ' + wonTxt(c.fee)).join('\n\n') : '- 수업시간 : ' + (slots || '협의');
-      return '[정규 수업 신청 확인]\n\n안녕하세요.\n랑이쌤컴퓨터입니다.\n\n신청하신 정규 시간 수업이 접수되어 안내드립니다.\n\n■ 수업 안내\n' + body + '\n\n' + FIRSTCLS +
+      return '[정규 수업 신청 확인]\n\n안녕하세요.\n랑이쌤컴퓨터입니다.\n\n' + r.name + ' 학생의 정규 시간 수업 신청이 접수되어 안내드립니다.\n\n■ 수업 안내\n' + body + '\n\n' + FIRSTCLS +
         '\n\n■ 안내 사항\n- 수업 시작일을 확인하여 다시 연락드리겠습니다.\n- 시작일이 정해지면 결제 방법을 함께 안내드립니다.\n- 결제가 완료되면 최종 접수가 확정됩니다.\n\n' + ABSENT + '\n\n감사합니다.';
     }
     const rc = (/현금영수증: ([^\]\/]+)/.exec(r.memoParent || '') || [])[1];
     const pay = kind === 'card'
       ? '■ 결제 안내\n- 결제 방법 : 비대면 카드결제\n- 카카오톡 결제선생으로 카드결제 링크를 보내드립니다.\n- 링크를 받으신 후 2일 이내에 결제 부탁드립니다.\n- 결제가 완료되면 최종 접수가 확정됩니다.'
       : '■ 결제 안내\n- 결제 방법 : 계좌이체\n- 입금 계좌 : SC제일은행 243-20-156687 (예금주 하승아)\n- 접수 후 2일 이내에 입금 부탁드립니다.\n- 현금영수증은 ' + (rc ? rc.trim() : (r.phone || '보호자 연락처')) + '(으)로 발행됩니다.\n- 결제가 완료되면 최종 접수가 확정됩니다.';
-    return '[방학특강 접수 확인]\n\n안녕하세요.\n랑이쌤컴퓨터입니다.\n\n신청하신 방학특강 접수가 확인되어 안내드립니다.\n\n■ 수업 안내\n' + win.map(id => clsBlock(id, true)).join('\n\n') +
+    return '[방학특강 접수 확인]\n\n안녕하세요.\n랑이쌤컴퓨터입니다.\n\n' + r.name + ' 학생의 윈터스쿨 접수가 확인되어 안내드립니다.\n\n■ 수업 안내\n' + win.map(id => clsBlock(id, true, r)).join('\n\n') +
       '\n\n' + FIRSTCLS + '\n\n' + BOOK + '\n\n' + pay + '\n\n' + ABSENT + '\n\n원활한 수업 운영을 위해 안내 사항을 확인 부탁드립니다.\n\n감사합니다.';
   }
 
@@ -228,6 +231,7 @@
         return '<label><input class="form-check-input mt-1" type="checkbox" value="' + esc(c.id) + '"' + (SD.pick.has(c.id) ? ' checked' : '') + '><span><b>' + esc(k.nm) + '</b><small>' + esc(k.day + ' ' + k.t) + ' · ' + (s.cap ? '<span class="' + (s.full ? 'full' : '') + '">' + s.n + '/' + s.cap + '명' + (s.full ? ' 마감' : '') + '</span>' : s.n + '명') + '</small></span></label>';
       }).join('') + '</div>' +
       '<div class="d-flex align-items-center gap-2 mt-2"><button type="button" class="btn btn-primary btn-sm" data-sd="cls">반 변경 저장</button><span class="small text-secondary" id="sdClsMsg">체크를 바꾼 뒤 저장을 눌러 주세요. 바꾼 내용은 기록에 남아요.</span></div>' +
+      (window.Roster ? Roster.planHTML(r) : '') +
       testSection(r) +
       '<h3>접수 안내 메시지</h3><div class="btn-group btn-group-sm mb-2" role="group" aria-label="메시지 종류">' + MSG_KINDS.map(([k, l]) => '<button type="button" class="btn ' + (k === SD.kind ? 'btn-primary' : 'btn-outline-primary') + '" data-sd="kind" data-k="' + k + '">' + l + '</button>').join('') + '</div>' +
       '<textarea class="form-control sd-msg" id="sdMsg" rows="12">' + esc(msgOf(r, SD.kind)) + '</textarea>' +
@@ -250,11 +254,13 @@
   });
   sdlg.addEventListener('keydown', e => { if (e.target.id === 'sdMemo' && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); addNote(); } });
   sdlg.addEventListener('click', e => {
+    if (window.Roster && Roster.planClick(e)) return;
     const b = e.target.closest('[data-sd]'); if (!b) return;
     if (b.dataset.sd === 'close') sdlg.close();
     if (b.dataset.sd === 'note') addNote();
     if (b.dataset.sd === 'cls') saveCls(b);
     if (b.dataset.sd === 'copy') copyMsg();
+    if (b.dataset.sd === 'plan') savePlan(b);
     if (b.dataset.sd === 'tIssue') testIssue(b);
     if (b.dataset.sd === 'tCopy') copyLink();
     if (b.dataset.sd === 'tSet') testIssue(b, b.dataset.set);
@@ -269,6 +275,19 @@
     let ok = await WS.copyText(ta.value);
     if (!ok) { ta.focus(); ta.select(); try { ok = document.execCommand('copy'); } catch (e) { ok = false; } }
     if (tip) { tip.textContent = ok ? '복사했어요. 카카오톡이나 문자에 붙여 넣으세요.' : '복사가 안 되면 칸을 눌러 Ctrl+A, Ctrl+C로 복사해 주세요.'; tip.className = 'small ' + (ok ? 'text-success fw-bold' : 'text-danger fw-bold'); }
+  }
+  async function savePlan(btn) {
+    const r = rowOf(SD.no); if (!r) return;
+    const plan = Roster.planRead(sdlg, r), labels = {};
+    Object.keys(plan).forEach(id => { if (S.CL[id]) labels[id] = S.CL[id].nm; });
+    btn.disabled = true; btn.textContent = '저장 중…';
+    const ok = await update(SD.no, { plan, labels });
+    if (ok) {
+      await loadRegs();
+      const again = rowOf(SD.no);
+      if (!again || !again.plan) toast('저장되지 않았어요. Code.gs를 새 버전으로 배포해 주세요.');
+      else { toast('수업 설정을 저장했어요. 확정 시간표와 안내 메시지에 반영돼요.'); SD.msg = ''; SD.msgNo = ''; drawStu(); }
+    } else { btn.disabled = false; btn.textContent = '수업 설정 저장'; const el = $('#plMsg'); if (el) { el.textContent = '저장되지 않았어요. 앱스 스크립트에 새 Code.gs를 붙여 넣고 "새 버전"으로 배포해 주세요.'; el.className = 'small text-danger fw-bold'; } }
   }
   async function addNote() {
     const ta = $('#sdMemo'), text = ta.value.trim(), no = SD.no;
@@ -413,7 +432,7 @@
     $('#saveBtn').disabled = !dirty || saving;
   }
   function markDirty() { dirty = true; WS.ls.set(DK, { base: BASE, state: STATE }); saveStateUI(); }
-  function rebuild() { WS.derive(STATE); tt(); fillClassFilter(); renderRegs(); drawReg(); }
+  function rebuild() { WS.derive(STATE); tt(); fillClassFilter(); renderRegs(); drawReg(); if (window.Roster) Roster.render(); }
 
   /* ---------- 정규 시간표 편집 ---------- */
   const DAYS = [1, 2, 3, 4, 5, 6, 0];
@@ -603,6 +622,7 @@
       document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b === t));
       $('#tab-regs').hidden = t.dataset.tab !== 'regs'; $('#tab-tt').hidden = t.dataset.tab !== 'tt';
       if ($('#tab-test')) { $('#tab-test').hidden = t.dataset.tab !== 'test'; if (t.dataset.tab === 'test') renderTests(); }
+      if ($('#tab-roster')) { $('#tab-roster').hidden = t.dataset.tab !== 'roster'; if (t.dataset.tab === 'roster' && window.Roster) Roster.render(); }
       if (t.dataset.tab === 'tt') tt();
       return;
     }
@@ -640,6 +660,7 @@
 
   (async function start() {
     WS.navToggle(); WS.demoBanner();
+    if (window.Roster && $('#roster')) Roster.mount($('#roster'), () => ROWS);
     $('#chips').innerHTML = CHIPS.map(([k, l]) => '<button type="button" class="btn btn-outline-secondary btn-sm' + (k === 'all' ? ' active' : '') + '" data-f="' + k + '">' + l + '</button>').join('');
     if (WS.DEMO) $('#pwHint').textContent = '데모 모드 비밀번호: ' + WS.DEMO_PW;
     const saved = ss.get(PWK);

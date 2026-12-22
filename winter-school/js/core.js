@@ -229,7 +229,7 @@
     if (body.pw !== DEMO_PW) return { ok: false, error: 'auth' };
     if (body.action === 'login') return { ok: true };
     if (body.action === 'list') return { ok: true, rows: regs };
-    if (body.action === 'update') { const r = regs.find(x => x.no === body.no); if (!r) return { ok: false, error: 'notfound' }; if (body.status != null) r.status = body.status; if (body.memo != null) r.memo = body.memo; if (body.ids != null) { r.ids = body.ids; r.classes = body.classes || ''; } r.upd = new Date().toISOString(); ls.set(DK.regs, regs); return { ok: true }; }
+    if (body.action === 'update') { const r = regs.find(x => x.no === body.no); if (!r) return { ok: false, error: 'notfound' }; if (body.status != null) r.status = body.status; if (body.memo != null) r.memo = body.memo; if (body.ids != null) { r.ids = body.ids; r.classes = body.classes || ''; } if (body.plan != null) r.plan = body.plan; r.upd = new Date().toISOString(); ls.set(DK.regs, regs); return { ok: true }; }
     if (body.action === 'note') { const r = regs.find(x => x.no === body.no); if (!r) return { ok: false, error: 'notfound' }; r.hist = (r.hist || []).concat([{ at: new Date().toISOString(), kind: '메모', text: body.text }]); r.memo = body.text; ls.set(DK.regs, regs); return { ok: true }; }
     if (body.action === 'remove') { ls.set(DK.regs, regs.filter(x => x.no !== body.no)); return { ok: true }; }
     if (body.action === 'saveSchedule') { const s = Object.assign({}, body.state, { savedAt: new Date().toISOString() }); ls.set(DK.state, s); return { ok: true, savedAt: s.savedAt }; }
