@@ -91,17 +91,17 @@
 
   const css = document.createElement('style');
   css.textContent = '.rs-bar{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center}.rs-bar .btn-group{flex-wrap:nowrap}.rs-wsel{width:auto;border-radius:0}.rs-q{max-width:220px}' +
-    '.rs-wk{display:grid;grid-template-columns:repeat(7,minmax(170px,1fr));gap:.5rem;overflow-x:auto;padding-bottom:.5rem}' +
-    '.rs-day{background:#faf7f4;border:1px solid #eee3da;border-radius:12px;padding:.5rem;min-height:120px}.rs-day.we h4{color:#c0392b}.rs-day h4{font-size:.95rem;font-weight:800;margin:.1rem .2rem .5rem}' +
+    '.rs-wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.35rem;padding-bottom:.5rem}@media (max-width:899px){.rs-wk{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}' +
+    '.rs-day{background:#faf7f4;border:1px solid #eee3da;border-radius:10px;padding:.35rem;min-height:120px;min-width:0}.rs-day.we h4{color:#c0392b}.rs-day h4{font-size:.95rem;font-weight:800;margin:.1rem .2rem .5rem}' +
     '.rs-day.hol{background:repeating-linear-gradient(-45deg,#f6f1ec,#f6f1ec 8px,#efe7df 8px,#efe7df 16px)}.rs-hol{font-weight:800;color:#86685b;text-align:center;padding:1rem 0}' +
-    '.rs-cls{background:#fff;border:1px solid #eadfd7;border-left:4px solid var(--c);border-radius:10px;padding:.45rem .55rem;margin-bottom:.45rem}.rs-cls.empty{opacity:.55}' +
-    '.rs-h{display:flex;justify-content:space-between;align-items:center;font-size:.85rem}.rs-n{font-size:.75rem;font-weight:800;background:#f3ece6;border-radius:99px;padding:0 .45rem}.rs-n.full{background:#fde2dc;color:#c0392b}' +
-    '.rs-t{font-weight:800;font-size:.88rem;color:var(--c);margin:.1rem 0 .3rem;line-height:1.3}' +
-    '.rs-cls ul{list-style:none;padding:0;margin:0}.rs-cls li{padding:.25rem 0;border-top:1px dashed #eee3da;font-size:.85rem;line-height:1.35}.rs-cls li.pre{opacity:.6}.rs-cls li.hit{background:#fff4c2;border-radius:6px}' +
+    '.rs-cls{background:#fff;border:1px solid #eadfd7;border-left:3px solid var(--c);border-radius:8px;padding:.35rem .4rem;margin-bottom:.35rem;overflow-wrap:anywhere}.rs-cls.empty{opacity:.55}' +
+    '.rs-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 .2rem;font-size:.78rem}.rs-n{font-size:.75rem;font-weight:800;background:#f3ece6;border-radius:99px;padding:0 .45rem}.rs-n.full{background:#fde2dc;color:#c0392b}' +
+    '.rs-t{font-weight:800;font-size:.8rem;color:var(--c);margin:.1rem 0 .3rem;line-height:1.3}' +
+    '.rs-cls ul{list-style:none;padding:0;margin:0}.rs-cls li{padding:.2rem 0;border-top:1px dashed #eee3da;font-size:.8rem;line-height:1.3}.rs-cls li.pre{opacity:.6}.rs-cls li.hit{background:#fff4c2;border-radius:6px}' +
     '.rs-stu{border:0;background:none;padding:0;font-weight:800;color:inherit;text-decoration:underline;text-underline-offset:2px}.rs-g{color:#86685b;font-size:.78rem}' +
-    '.rs-k{float:right;font-size:.75rem;font-weight:800;background:var(--c);color:#fff;border-radius:6px;padding:0 .35rem}.rs-k.reg{background:#8a5442}.rs-k.need{background:#fff;color:#c0392b;border:1px dashed #c0392b}'+
+    '.rs-k{display:inline-block;margin-left:.15rem;white-space:nowrap;font-size:.75rem;font-weight:800;background:var(--c);color:#fff;border-radius:6px;padding:0 .35rem}.rs-k.reg{background:#8a5442}.rs-k.need{background:#fff;color:#c0392b;border:1px dashed #c0392b}'+
     '.pl-box{border:1px solid #eadfd7;border-radius:12px;padding:.7rem .8rem;margin-bottom:.6rem;background:#fffdf9}.pl-box h4{font-size:.95rem;font-weight:800;margin:0 0 .5rem}.pl-days{display:flex;flex-wrap:wrap;gap:.3rem;margin:.4rem 0}.pl-days button{border:1px solid #d9c7b9;background:#fff;border-radius:8px;padding:.2rem .5rem;font-size:.85rem}.pl-days button[aria-pressed=true]{background:#333;border-color:#333;color:#fff;font-weight:700}.pl-days button[aria-pressed=true] i{font-style:normal;font-size:.7rem;opacity:.8;margin-left:.15rem}.pl-days button:not([aria-pressed=true]) i{display:none}.pl-cnt{font-weight:800}.rs-i{font-size:.75rem;color:#86685b}.rs-none{font-size:.8rem;color:#b3a196;text-align:center;padding:.6rem 0}' +
-    '@media print{.rs-bar{display:none}.rs-wk{grid-template-columns:repeat(7,1fr);overflow:visible}}';
+    '@media print{.rs-bar{display:none}.rs-wk{grid-template-columns:repeat(7,minmax(0,1fr))}}';
   document.head.appendChild(css);
 
   function mount(el, rowsFn) {
