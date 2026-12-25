@@ -100,7 +100,7 @@
     '.rs-cls ul{list-style:none;padding:0;margin:0}.rs-cls li{padding:.2rem 0;border-top:1px dashed #eee3da;font-size:.8rem;line-height:1.3}.rs-cls li.pre{opacity:.6}.rs-cls li.hit{background:#fff4c2;border-radius:6px}' +
     '.rs-stu{border:0;background:none;padding:0;font-weight:800;color:inherit;text-decoration:underline;text-underline-offset:2px}.rs-g{color:#86685b;font-size:.78rem}' +
     '.rs-k{display:inline-block;margin-left:.15rem;white-space:nowrap;font-size:.75rem;font-weight:800;background:var(--c);color:#fff;border-radius:6px;padding:0 .35rem}.rs-k.reg{background:#8a5442}.rs-k.need{background:#fff;color:#c0392b;border:1px dashed #c0392b}'+
-    '.pl-box{border:1px solid #eadfd7;border-radius:12px;padding:.7rem .8rem;margin-bottom:.6rem;background:#fffdf9}.pl-box h4{font-size:.95rem;font-weight:800;margin:0 0 .5rem}.pl-days{display:flex;flex-wrap:wrap;gap:.3rem;margin:.4rem 0}.pl-days button{border:1px solid #d9c7b9;background:#fff;border-radius:8px;padding:.2rem .5rem;font-size:.85rem}.pl-days button[aria-pressed=true]{background:#333;border-color:#333;color:#fff;font-weight:700}.pl-days button[aria-pressed=true] i{font-style:normal;font-size:.7rem;opacity:.8;margin-left:.15rem}.pl-days button:not([aria-pressed=true]) i{display:none}.pl-cnt{font-weight:800}.rs-i{font-size:.75rem;color:#86685b}.rs-none{font-size:.8rem;color:#b3a196;text-align:center;padding:.6rem 0}' +
+    '.pl-box{border:1px solid #eadfd7;border-radius:12px;padding:.7rem .8rem;margin-bottom:.6rem;background:#fffdf9}.pl-box h4{font-size:.95rem;font-weight:800;margin:0 0 .5rem}.pl-days{display:flex;flex-wrap:wrap;gap:.3rem;margin:.4rem 0}.pl-days button{border:1px solid #d9c7b9;background:#fff;border-radius:8px;padding:.2rem .5rem;font-size:.85rem}.pl-days button[aria-pressed=true]{background:#333;border-color:#333;color:#fff;font-weight:700}.pl-days button[aria-pressed=true] i{font-style:normal;font-size:.7rem;opacity:.8;margin-left:.15rem}.pl-days button:not([aria-pressed=true]) i{display:none}.pl-cnt{font-weight:800}.pl-fee{margin-top:.3rem;font-size:.92rem}.pl-fee b{color:#c2410c;font-size:1.05rem}.rs-i{font-size:.75rem;color:#86685b}.rs-none{font-size:.8rem;color:#b3a196;text-align:center;padding:.6rem 0}' +
     '@media print{.rs-bar{display:none}.rs-wk{grid-template-columns:repeat(7,minmax(0,1fr))}}';
   document.head.appendChild(css);
 
@@ -127,24 +127,40 @@
   }
   /* ---------- 학생별 수업 설정 (자격증반) — 학생 창에서 씀 ---------- */
   /* 학생이 등록한 반 가운데 자격증반마다: 과정(준비 자격증) + 수업할 날짜(누른 날짜만, 순서대로 1회차, 2회차…) */
+  /* 1회 수업료 기본값: 반 교육비 ÷ 반 수업 횟수, 없으면 정규 과정의 1회 금액 */
+  function unitOf(id) {
+    const k = S.CL[id];
+    if (k && k.fee && k.iso.length) return Math.round(k.fee / k.iso.length / 100) * 100;
+    const c = S.REG && S.REG.courses.find(x => x.fee && x.cnt);
+    return c ? Math.round(c.fee / c.cnt / 100) * 100 : 0;
+  }
+  /* 학생별 수업 설정의 수업료 = 1회 수업료 × 고른 날짜 수 (설정이 없으면 null) */
+  function planFee(r, id) { const p = planOf(r, id); return p ? (+p.u || 0) * p.d.length : null; }
+  const wonS = n => Number(n || 0).toLocaleString('ko-KR') + '원';
   function planIds(r) { return (r.ids || []).filter(id => WS.isCert && WS.isCert(id) && S.CL[id]); }
   function planHTML(r) {
     const ids = planIds(r); if (!ids.length) return '';
     return '<h3>자격증반 수업 설정</h3><p class="small text-secondary mb-2">학생마다 준비하는 자격증과 수업 횟수가 달라요. 과정을 적고 수업할 날짜를 눌러 고르면, 확정 시간표에 그 날짜에만 회차와 함께 나와요.</p>' +
       ids.map(id => {
         const k = S.CL[id], p = (r.plan && r.plan[id]) || { c: tag(RE_CERT, r.classes), d: [] }, on = new Set(p.d || []);
+        const u = p.u != null && p.u !== '' ? +p.u : unitOf(id);
         let n = 0;
         return '<div class="pl-box" data-pl="' + esc(id) + '"><h4>' + esc(k.nm) + ' <span class="text-secondary fw-normal small">' + esc(k.day + ' ' + k.t) + '</span></h4>' +
           '<div class="row g-2 align-items-end"><div class="col-sm-7"><label class="form-label small mb-1">과정 (준비 자격증)</label><input class="form-control form-control-sm" data-pl-c maxlength="60" placeholder="예: ITQ 한글, COS 2급, COS Pro 파이썬 2급" value="' + esc(p.c || '') + '"></div>' +
-          '<div class="col-sm-5 small">총 <span class="pl-cnt">' + on.size + '</span>회 · <button type="button" class="btn btn-link btn-sm p-0" data-pl-all>모두 선택</button> · <button type="button" class="btn btn-link btn-sm p-0" data-pl-none>모두 해제</button></div></div>' +
-          '<div class="pl-days">' + k.iso.map(s => { const sel = on.has(s); if (sel) n++; return '<button type="button" data-pl-day="' + s + '" aria-pressed="' + sel + '">' + esc(fmt(s)) + '<i>' + (sel ? n + '회' : '') + '</i></button>'; }).join('') + '</div></div>';
+          '<div class="col-sm-5"><label class="form-label small mb-1">1회 수업료 (원)</label><input class="form-control form-control-sm" data-pl-u type="number" min="0" step="500" inputmode="numeric" value="' + (u || '') + '" placeholder="예: 27500"></div></div>' +
+          '<div class="small mt-2">총 <span class="pl-cnt">' + on.size + '</span>회 · <button type="button" class="btn btn-link btn-sm p-0" data-pl-all>모두 선택</button> · <button type="button" class="btn btn-link btn-sm p-0" data-pl-none>모두 해제</button></div>' +
+          '<div class="pl-days">' + k.iso.map(s => { const sel = on.has(s); if (sel) n++; return '<button type="button" data-pl-day="' + s + '" aria-pressed="' + sel + '">' + esc(fmt(s)) + '<i>' + (sel ? n + '회' : '') + '</i></button>'; }).join('') + '</div>' +
+          '<div class="pl-fee">' + feeLine(on.size, u) + '</div></div>';
       }).join('') + '<div class="d-flex align-items-center gap-2"><button type="button" class="btn btn-primary btn-sm" data-sd="plan">수업 설정 저장</button><span class="small text-secondary" id="plMsg">저장하면 기록에 남아요.</span></div>';
   }
+  function feeLine(n, u) { return u ? '수업료 <b>' + wonS(n * u) + '</b> <span class="text-secondary">(' + n + '회 × ' + wonS(u) + ')</span>' : '<span class="text-secondary">1회 수업료를 적으면 수업료가 자동으로 계산돼요.</span>'; }
   function planNumber(box) {
     let n = 0;
     box.querySelectorAll('[data-pl-day]').forEach(b => { const on = b.getAttribute('aria-pressed') === 'true'; if (on) n++; b.querySelector('i').textContent = on ? n + '회' : ''; });
     box.querySelector('.pl-cnt').textContent = n;
+    box.querySelector('.pl-fee').innerHTML = feeLine(n, +box.querySelector('[data-pl-u]').value || 0);
   }
+  function planInput(e) { const box = e.target.closest('[data-pl]'); if (box && e.target.matches('[data-pl-u]')) { planNumber(box); return true; } return false; }
   /* 학생 창 안의 클릭을 받아 날짜를 켜고 꺼요. 처리했으면 true */
   function planClick(e) {
     const box = e.target.closest('[data-pl]'); if (!box) return false;
@@ -158,10 +174,10 @@
     const plan = Object.assign({}, (r && r.plan) || {});
     root.querySelectorAll('[data-pl]').forEach(box => {
       const d = [...box.querySelectorAll('[data-pl-day][aria-pressed="true"]')].map(b => b.dataset.plDay).sort();
-      const c = box.querySelector('[data-pl-c]').value.trim();
-      if (c || d.length) plan[box.dataset.pl] = { c, d }; else delete plan[box.dataset.pl];
+      const c = box.querySelector('[data-pl-c]').value.trim(), u = Math.max(0, parseInt(box.querySelector('[data-pl-u]').value, 10) || 0);
+      if (c || d.length) plan[box.dataset.pl] = { c, d, u }; else delete plan[box.dataset.pl];
     });
     return plan;
   }
-  window.Roster = { mount, render, planHTML, planClick, planRead, planOf };
+  window.Roster = { mount, render, planHTML, planClick, planInput, planRead, planOf, planFee, unitOf };
 })();

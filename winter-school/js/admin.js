@@ -9,7 +9,9 @@
     const host = d && d.open ? d : document.body;
     if (t.parentNode !== host) host.appendChild(t);
   }
-  const feeOf = r => (r.ids || []).reduce((a, id) => a + (S.CL[id] ? S.CL[id].fee : WS.regFee(id)), 0);
+  /* 자격증반처럼 학생별 수업 설정이 있으면 그 수업료(1회 × 횟수)로 계산해요 */
+  const clsFee = (r, id) => { const f = window.Roster ? Roster.planFee(r, id) : null; return f != null ? f : S.CL[id].fee; };
+  const feeOf = r => (r.ids || []).reduce((a, id) => a + (S.CL[id] ? clsFee(r, id) : WS.regFee(id)), 0);
   const PWK = 'ws27-admin-pw', DK = 'ws27-admin-draft';
   let PW = '';
   let ROWS = [], TESTS = [];
@@ -156,7 +158,7 @@
     const k = S.CL[id]; if (!k) return '';
     /* 학생별 수업 설정(자격증반)이 있으면 그 학생의 과정과 날짜로 안내해요 */
     const p = window.Roster && Roster.planOf(r, id);
-    if (p) return '- 수업과정 : ' + k.nm + (p.c ? ' - ' + p.c : '') + '\n- 수업일자 : ' + p.d.map(WS.fmt).join(', ') + ' (총 ' + p.d.length + '회)\n- 수업시간 : ' + k.day + ' ' + k.t + (withFee ? '\n- 수업료 : ' + wonTxt(k.fee) : '');
+    if (p) return '- 수업과정 : ' + k.nm + (p.c ? ' - ' + p.c : '') + '\n- 수업일자 : ' + p.d.map(WS.fmt).join(', ') + ' (총 ' + p.d.length + '회)\n- 수업시간 : ' + k.day + ' ' + k.t + (withFee ? '\n- 수업료 : ' + wonTxt(Roster.planFee(r, id)) + (p.u ? ' (' + p.d.length + '회 × ' + wonTxt(+p.u) + ')' : '') : '');
     const iso = k.iso || [], cert = WS.isCert(id);
     const days = iso.length ? iso.map(WS.fmt).join(', ') + (cert ? '' : ' (총 ' + iso.length + '회)') : '수업일 협의';
     return '- 수업과정 : ' + k.nm + '\n- 수업일자 : ' + days + (cert ? '\n  (자격증 종류에 따라 준비 횟수가 정해집니다)' : '') + '\n- 수업시간 : ' + k.day + ' ' + k.t + (withFee ? '\n- 수업료 : ' + wonTxt(k.fee) : '');
@@ -269,7 +271,7 @@
     if (b.dataset.sd === 'kind') { SD.kind = b.dataset.k; SD.msg = ''; SD.msgNo = ''; const ta = $('#sdMsg'); if (ta) delete ta.dataset.edited; drawStu(); }
   });
   sdlg.addEventListener('close', () => { SD.no = ''; SD.msg = ''; SD.msgNo = ''; });
-  sdlg.addEventListener('input', e => { if (e.target.id === 'sdMsg') e.target.dataset.edited = '1'; });
+  sdlg.addEventListener('input', e => { if (window.Roster && Roster.planInput(e)) return; if (e.target.id === 'sdMsg') e.target.dataset.edited = '1'; });
   async function copyMsg() {
     const ta = $('#sdMsg'), tip = $('#sdMsgTip'); if (!ta) return;
     let ok = await WS.copyText(ta.value);
