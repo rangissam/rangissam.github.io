@@ -480,7 +480,7 @@
     if (!box || $('#eClosed')) return;
     const div = document.createElement('div');
     div.className = box.className || 'col-12';
-    div.innerHTML = '<label class="form-label d-block">마감 처리</label><label class="form-check mb-0"><input class="form-check-input" type="checkbox" id="eClosed"> <span class="small">자리가 남아도 학부모 화면에 <b>마감</b>으로 보이고, 새 접수는 대기로 받아요.</span></label>';
+    div.innerHTML = '<label class="form-label d-block">마감 처리</label><label class="form-check mb-0"><input class="form-check-input" type="checkbox" id="eClosed"> <span class="small">자리가 남아도 학부모 화면에 <b>마감</b>으로 보이고, 새 접수는 대기로 받아요.</span></label><label class="form-check mb-0 mt-1"><input class="form-check-input" type="checkbox" id="eStop"> <span class="small"><b>접수 중단</b> — 대기 접수도 받지 않아요. 학부모 화면에 <b>접수 마감</b>으로 보이고 신청 화면에서 고를 수 없어요.</span></label>';
     box.insertAdjacentElement('afterend', div);
   })();
   $('#eDays').innerHTML = WORDER.map(d => '<label><input type="checkbox" value="' + d + '">' + W[d] + '</label>').join('');
@@ -515,7 +515,7 @@
     $('#dlgT').textContent = ECnew ? '반 추가' : '반 수정';
     $('#eN').value = EC.n; $('#eWho').value = EC.who || ''; $('#eG').value = EC.g; $('#eS').value = EC.s; $('#eE').value = EC.e;
     $('#eTerm').value = EC.term; $('#eCap').value = +EC.cap || ''; $('#eFee').value = +EC.fee || ''; feeHint(); $('#eHl').value = EC.hl || ''; $('#eNote').value = EC.note || '';
-    $('#eG').disabled = !!EC.core; if ($('#eClosed')) $('#eClosed').checked = !!EC.closed;
+    $('#eG').disabled = !!EC.core; if ($('#eClosed')) $('#eClosed').checked = !!EC.closed; if ($('#eStop')) $('#eStop').checked = !!EC.stop;
     document.querySelectorAll('#eDays input').forEach(i => { i.checked = EC.days.indexOf(+i.value) >= 0; });
     setRange();
     const del = $('#eDel'); del.hidden = ECnew; del.disabled = !!EC.core; delArm = false;
@@ -554,6 +554,7 @@
     if (hl) EC.hl = hl; else delete EC.hl;
     if (note) EC.note = note; else delete EC.note;
     if ($('#eClosed') && $('#eClosed').checked) EC.closed = true; else delete EC.closed;
+    if ($('#eStop') && $('#eStop').checked) EC.stop = true; else delete EC.stop;
     Object.assign(EC, { n, who: $('#eWho').value.trim(), g: EC.core ? EC.g : $('#eG').value, s, e, term: $('#eTerm').value, cap, fee });
     EC.d = EC.d.filter(x => okIso(x) && TM[EC.term].indexOf(+x.slice(5, 7)) >= 0).sort();
     const i = STATE.classes.findIndex(c => c.id === EC.id);

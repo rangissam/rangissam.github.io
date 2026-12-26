@@ -205,13 +205,14 @@
     return mo && A.days.some(d => B.days.indexOf(d) >= 0) && A.s < B.e && B.s < A.e;
   }
   function itemHTML(c) {
+    if (c.stop) sel.delete(c.id);
     const full = isFull(c.id), on = sel.has(c.id);
     return '<label class="cls-item' + (on ? ' on' : '') + (full ? ' wait' : '') + '" style="--c:' + (GC[c.g] || GC.use) + '">' +
-      '<input class="form-check-input" type="checkbox" value="' + esc(c.id) + '"' + (on ? ' checked' : '') + '>' +
+      '<input class="form-check-input" type="checkbox" value="' + esc(c.id) + '"' + (on ? ' checked' : '') + (c.stop ? ' disabled' : '') + '>' +
       '<span><b>' + esc(c.nm) + '</b> ' + (rec.has(c.id) ? '<span class="badge rec">길찾기 추천</span> ' : '') + tagHTML(c.term) + ' ' + hlHTML(c.hl) + ' ' + seatHTML(c.id) +
       '<span class="meta d-block mt-1">' + esc(c.day) + ' ' + esc(c.t) + ' · ' + WS.cntOf(c.id) + ' · 대상 ' + esc(c.who || '-') + '</span>' + (feeTxt(c.id) ? '<span class="meta d-block fee">' + feeTxt(c.id) + '</span>' : '') +
       (c.note ? '<span class="meta d-block text-secondary">' + esc(c.note) + '</span>' : '') +
-      (full ? '<span class="meta d-block text-danger fw-bold">마감된 반이에요. 고르시면 대기로 접수돼요. 미결제자가 생기면 바로 연락 드리겠습니다.</span>' : '') + '</span></label>';
+      (c.stop ? '<span class="meta d-block text-danger fw-bold">접수가 마감된 반이에요. 더 이상 신청을 받지 않아요.</span>' : full ? '<span class="meta d-block text-danger fw-bold">마감된 반이에요. 고르시면 대기로 접수돼요. 미결제자가 생기면 바로 연락 드리겠습니다.</span>' : '') + '</span></label>';
   }
   function renderList() {
     const grade = $('#fGrade').value, g = gNo(grade);
@@ -296,7 +297,12 @@
         $('#doneCard').scrollIntoView({ block: 'start', behavior: 'smooth' });
         return;
       }
-      if (r && r.error === 'full') {
+      if (r && r.error === 'stopped') {
+        await WS.loadPublic();
+        (r.stopped || []).forEach(id => sel.delete(id));
+        renderList(); renderSum();
+        showErr('접수가 마감된 반이 있어요: ' + (r.stopped || []).map(id => S.CL[id] ? S.CL[id].nm : id).join(', ') + '. 이 반을 빼고 다시 접수해 주세요.');
+      } else if (r && r.error === 'full') {
         const r2 = await WS.call(null); S.counts = (r2 && r2.counts) || S.counts;
         (r.full || []).forEach(id => sel.delete(id));
         renderList(); renderSum();

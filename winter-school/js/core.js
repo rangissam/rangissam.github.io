@@ -53,7 +53,7 @@
       const days = Array.isArray(c.days) ? c.days : [];
       const iso = (Array.isArray(c.d) ? c.d : []).filter(x => okIso(x) && !H.has(x)).sort();
       const term = TM[c.term] ? c.term : 'jan';
-      CL[c.id] = Object.assign({}, c, { days, term, iso, day: dayLabel(days), t: c.s + '~' + c.e, d: iso.map(fmt), nm: c.n + (term === 'both' ? '' : ' (' + TM[term][0] + '월)'), cap: +c.cap || 0, fee: +c.fee || 0, closed: !!c.closed });
+      CL[c.id] = Object.assign({}, c, { days, term, iso, day: dayLabel(days), t: c.s + '~' + c.e, d: iso.map(fmt), nm: c.n + (term === 'both' ? '' : ' (' + TM[term][0] + '월)'), cap: +c.cap || 0, fee: +c.fee || 0, closed: !!c.closed || !!c.stop, stop: !!c.stop });
     });
     S.CL = CL;
     /* 정규 시간표 (윈터스쿨 시간이 안 맞는 학생용) — 저장된 값이 없으면 기본값 */
@@ -127,7 +127,9 @@
   const hlHTML = h => h ? '<span class="badge hlb">' + esc(h) + '</span>' : '';
   const noteHTML = n => n ? '<p class="cnote">' + esc(n) + '</p>' : '';
   const seatHTML = id => {
-    const c = S.CL[id], w = seatWord(left(id), c ? c.cap : 0);
+    const c = S.CL[id];
+    if (c && c.stop) return '<span class="badge text-bg-dark">접수 마감</span>';
+    const w = seatWord(left(id), c ? c.cap : 0);
     if (!w) return '';
     return w === '마감' ? '<span class="badge text-bg-secondary">마감 · 대기 접수 가능</span>' : w === '곧 마감' ? '<span class="badge text-bg-warning">곧 마감</span>' : '<span class="badge text-bg-success">접수 가능</span>';
   };
@@ -152,7 +154,7 @@
       const tag = o.edit ? 'button' : 'div', multi = c.days.length > 1, again = multi && d != null && d !== first(c);
       const open = '<' + tag + (o.edit ? ' type="button" data-edit="' + esc(c.id) + '" title="눌러서 수정"' : '') + ' class="tc' + (again ? ' again' : '') + '" style="--c:' + (GC[c.g] || GC.use) + (again ? ';border-style:dashed;background:#fff' : '') + '"' + (shown(c) ? '' : ' hidden') + '>';
       if (again) return open + '<b><i></i>' + esc(c.n) + '</b><span>' + W[first(c)] + '요일 반과 같은 반이에요</span><span class="p">' + esc(c.day) + ' 주 ' + c.days.length + '회 수업</span></' + tag + '>';
-      return open + '<b><i></i>' + esc(c.n) + '</b>' + tagHTML(c.term) + ' ' + hlHTML(c.hl) + ' ' + seatHTML(c.id) + (o.edit && c.closed ? ' <span class="badge text-bg-dark">수동 마감</span>' : '') +
+      return open + '<b><i></i>' + esc(c.n) + '</b>' + tagHTML(c.term) + ' ' + hlHTML(c.hl) + ' ' + seatHTML(c.id) + (o.edit && c.stop ? ' <span class="badge text-bg-danger">접수 중단</span>' : o.edit && c.closed ? ' <span class="badge text-bg-dark">수동 마감</span>' : '') +
         (multi ? '<span><strong>' + esc(c.day) + ' 주 ' + c.days.length + '회 · ' + (o.mon !== 'all' ? '모두 ' : '') + cnt(c) + '</strong></span><span>' + esc(c.t) + '</span>' : '<span>' + esc(c.t) + ' · ' + cnt(c) + '</span>') +
         '<span class="p">' + esc(c.who || '대상 미정') + '</span></' + tag + '>';
     };
@@ -216,6 +218,8 @@
         ls.set(DK.regs, regs);
         return { ok: true, no };
       }
+      const stopped = (d.ids || []).filter(id => { const c = st.classes.find(x => x.id === id); return c && c.stop; });
+      if (stopped.length) return { ok: false, error: 'stopped', stopped };
       const wait = (d.ids || []).filter(id => { const c = st.classes.find(x => x.id === id); return c && (c.closed || (+c.cap && (cnt[id] || 0) >= +c.cap)); });
       const okIds = (d.ids || []).filter(id => wait.indexOf(id) < 0);
       const lab = list => list.map(id => (d.labels || {})[id] || id).join(', ');
